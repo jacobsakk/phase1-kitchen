@@ -2,19 +2,79 @@ import { useState } from "react";
 import { ArrowLeft, Check, ChevronRight, MapPin, Plus, Trash2, TriangleAlert, Utensils } from "lucide-react";
 import { restaurantById } from "./data/restaurants.js";
 import { Modal, MonthNav, longDate } from "./ui.jsx";
-import { fromIso, iso, monthGrid, SLOTS, tallyDay } from "./tally.js";
-import { RecipeBody } from "./RecipeViews.jsx";
+import { fromIso, iso, monthGrid, entryNutrition, SLOTS, tallyDay } from "./tally.js";
+import { EatOutNumbers, Nutrition, RecipeBody } from "./RecipeViews.jsx";
 import { RestaurantBody } from "./MapPage.jsx";
-import { remove } from "./store.js";
+import { remove, save } from "./store.js";
+import { GOAL_ID, goalFrom, progress } from "./goal.js";
 
 export const bySlot = (a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || a.at - b.at;
 // A recipe you renamed shows its new name on days it was already planned.
 export const entryTitle = (e, recipeOf) => (e.type === "recipe" && recipeOf(e.refId)?.title) || e.title;
 
+const FIELDS = [["kcal", "Calories for the day"], ["protein", "Protein for the day (g)"], ["formulaKcal", "Calories from formula"], ["formulaProtein", "Protein from formula (g)"]];
+
+function GoalForm({ goal, onDone }) {
+  const submit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    save("calls", { id: GOAL_ID, ...Object.fromEntries(FIELDS.map(([k]) => [k, Number(f.get(k))])) });
+    onDone();
+  };
+  // Formula is half of the day's calories in Phase 1, so it follows a new calorie goal until it's changed by hand.
+  const follow = (e) => {
+    if (e.target.name !== "kcal") return;
+    const half = Number(e.target.value) / 2;
+    e.currentTarget.elements.formulaKcal.value = Math.round(half);
+    e.currentTarget.elements.formulaProtein.value = Math.round(half * 0.035);
+  };
+  return (
+    <form className="goal-form" onSubmit={submit} onInput={follow}>
+      <div className="row">
+        {FIELDS.map(([k, label]) => <label key={k}>{label}<input name={k} type="number" required min={k.startsWith("formula") ? 0 : 1} max="9999" step="any" defaultValue={goal[k]} /></label>)}
+      </div>
+      <p className="hint">Formula is filled in as half the calories. Use the care team's numbers if you have them. This changes every day, for everyone on this calendar.</p>
+      <div className="actions">
+        <button className="btn primary">Save goal</button>
+        <button type="button" className="btn" onClick={onDone}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+const n0 = (n) => Math.round(n).toLocaleString("en-US");
+
+// The day's calories and protein against the goal. Formula is counted first; planned food fills the rest.
+function Goal({ goal, planned }) {
+  const [editing, setEditing] = useState(false);
+  if (editing) return <section className="totals"><h3>Daily goal</h3><GoalForm goal={goal} onDone={() => setEditing(false)} /></section>;
+  const p = progress(goal, planned);
+  const left = [p.kcalLeft > 0 && `${n0(p.kcalLeft)} calories`, p.proteinLeft > 0 && `${n0(p.proteinLeft)} g protein`].filter(Boolean).join(" and ");
+  const rows = [["Calories", p.kcal, goal.formulaKcal, planned.kcal, goal.kcal, ""], ["Protein", p.protein, goal.formulaProtein, planned.protein, goal.protein, " g"]];
+  return (
+    <section className="totals">
+      <div className="goal-head"><h3>Daily goal</h3><button className="btn" onClick={() => setEditing(true)}>Change goal</button></div>
+      <p className={`goal-next${p.next === "met" ? " met" : ""}`}>{p.next === "met" ? <><Check size={16} /> Calories and protein met</> : <><b>{p.next}</b> <span>{left} to go</span></>}</p>
+      {rows.map(([label, have, formula, food, need, unit]) => (
+        <div key={label} className="goal-row">
+          <p><span>{label}</span><b>{n0(have)} of {n0(need)}{unit}</b></p>
+          <div className="meter" aria-hidden="true">
+            <i className="formula" style={{ width: `${Math.min(100, (formula / need) * 100)}%` }} />
+            <i style={{ width: `${Math.max(0, Math.min(100 - (formula / need) * 100, (food / need) * 100))}%` }} />
+          </div>
+          <small>{n0(formula)}{unit} formula + {n0(food)}{unit} planned food</small>
+        </div>
+      ))}
+      {planned.noNumbers > 0 && <p className="hint">{planned.noNumbers === 1 ? "1 planned meal is" : `${planned.noNumbers} planned meals are`} missing a number, so the real total is higher.</p>}
+    </section>
+  );
+}
+
 // The day's required foods with what's planned so far, then anything over a limit.
-export function DayTally({ tally }) {
+export function DayTally({ tally, goal }) {
   return (
     <div className="tally">
+      <Goal goal={goal} planned={tally.nutrition} />
       <h3>Every-day foods</h3>
       <ul>
         {tally.daily.map((d) => (
@@ -26,7 +86,7 @@ export function DayTally({ tally }) {
         ))}
       </ul>
       {tally.warnings.map((w) => <p key={w} className="warn"><TriangleAlert size={16} /><span>{w}</span></p>)}
-      {tally.uncounted > 0 && <p className="hint">{tally.uncounted === 1 ? "1 restaurant meal isn't" : `${tally.uncounted} restaurant meals aren't`} counted here.</p>}
+      {tally.uncounted > 0 && <p className="hint">{tally.uncounted === 1 ? "1 restaurant meal isn't" : `${tally.uncounted} restaurant meals aren't`} counted in the every-day foods.</p>}
     </div>
   );
 }
@@ -43,7 +103,10 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
       <Modal key="meal" title={entryTitle(entry, recipeOf)} onClose={onClose} wide>
         <button className="btn back" onClick={() => setOpenId(null)}><ArrowLeft size={15} /> {day}</button>
         {!item && <p>This one is no longer on the site.</p>}
-        {item && (entry.type === "recipe" ? <RecipeBody recipe={item} /> : <RestaurantBody place={item} call={calls[item.id]} />)}
+        {item && (entry.type === "recipe" ? <RecipeBody recipe={item} /> : <>
+          <EatOutNumbers numbers={entryNutrition(entry, recipeOf)} onChange={({ kcal, protein }) => save("entries", { ...entry, kcal, protein })} />
+          <RestaurantBody place={item} call={calls[item.id]} />
+        </>)}
         <div className="actions">
           <button className="btn danger" onClick={() => { remove("entries", entry.id); setOpenId(null); }}><Trash2 size={15} /> Remove from this day</button>
         </div>
@@ -62,7 +125,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
               {list.filter((e) => e.slot === s).map((e) => (
                 <div key={e.id} className="day-row">
                   <button onClick={() => setOpenId(e.id)}>
-                    {e.type === "recipe" ? <Utensils size={15} /> : <MapPin size={15} />}<span>{entryTitle(e, recipeOf)}</span><ChevronRight size={16} />
+                    {e.type === "recipe" ? <Utensils size={15} /> : <MapPin size={15} />}<span>{entryTitle(e, recipeOf)}{entryNutrition(e, recipeOf) && <Nutrition numbers={entryNutrition(e, recipeOf)} />}</span><ChevronRight size={16} />
                   </button>
                   <button className="icon-btn" aria-label={`Remove ${entryTitle(e, recipeOf)}`} onClick={() => remove("entries", e.id)}><Trash2 size={15} /></button>
                 </div>
@@ -74,7 +137,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
             <button className="btn" onClick={() => goAdd("map", date)}><MapPin size={15} /> From the map</button>
           </div>
         </div>
-        <DayTally tally={tallyDay(entries, date, recipeOf)} />
+        <DayTally tally={tallyDay(entries, date, recipeOf)} goal={goalFrom(calls)} />
       </div>
     </Modal>
   );

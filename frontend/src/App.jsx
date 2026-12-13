@@ -5,6 +5,7 @@ import { canShare, clearError, familyLink, useStore } from "./store.js";
 import { recipeById } from "./data/recipes.js";
 import { AddModal } from "./RecipeViews.jsx";
 import { fromIso, iso, tallyDay } from "./tally.js";
+import { goalFrom } from "./goal.js";
 import { longDate } from "./ui.jsx";
 import MenuPage from "./MenuPage.jsx";
 import MapPage from "./MapPage.jsx";
@@ -13,7 +14,7 @@ import CalendarPage, { bySlot, DayModal, DayTally, entryTitle } from "./Calendar
 const TABS = [
   { key: "menu", label: "Menu", icon: Utensils, text: "Meals, smoothies and snacks that fit Phase 1, plus your own recipes" },
   { key: "map", label: "Map", icon: MapPin, text: "Restaurants near 21228 to call, and what to ask for" },
-  { key: "calendar", label: "Calendar", icon: CalendarDays, text: "Plan each day, open the recipes and check the every-day foods" },
+  { key: "calendar", label: "Calendar", icon: CalendarDays, text: "Plan each day, open the recipes and see what's left to reach the daily goal" },
 ];
 
 const readTab = () => {
@@ -106,7 +107,7 @@ export default function App() {
                   <ul className="plain">{todays.map((e) => <li key={e.id}><small>{e.slot}</small>{entryTitle(e, recipeOf)}</li>)}</ul>
                   <p className="hint">Formula is the other part of Phase 1, at half of daily energy needs. The dietitian sets the amount.</p>
                 </div>
-                <DayTally tally={tallyDay(entries, today, recipeOf)} />
+                <DayTally tally={tallyDay(entries, today, recipeOf)} goal={goalFrom(data.calls)} />
               </div>
             </section>
             <p className="hint">This is a planning tool, not medical advice. The care team's instructions come first.{!canShare && " Meals you add are saved on this device only."}</p>

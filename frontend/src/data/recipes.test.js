@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DAILY, FOODS, LIMITS } from "./foods.js";
 import { RECIPES, SECTIONS } from "./recipes.js";
+import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
+import { DEFAULT_GOAL, goalFrom, progress } from "../goal.js";
 import { monthGrid, iso, offPlan, tallyDay } from "../tally.js";
 
 const tracked = [...DAILY, ...LIMITS];
@@ -48,6 +50,48 @@ test("off-plan words are caught without flagging allowed foods", () => {
   assert.deepEqual(offPlan(["2 tbsp butter", "1 cup white rice", "1 tbsp lemon juice", "black pepper", "soy sauce", "rice flour"]).map((x) => x.word), ["butter", "soy"]);
   const lines = RECIPES.flatMap((x) => x.ingredients.map(([a, f]) => `${a} ${FOODS[f]}`)).filter((l) => !/flounder/.test(l));
   assert.deepEqual(offPlan(lines), []);
+});
+
+test("every ingredient has nutrition and the totals are sensible", () => {
+  for (const x of RECIPES) {
+    for (const [amount, food] of x.ingredients) {
+      if (food === "formula" || UNCOUNTED.includes(food)) continue;
+      assert.ok(grams(amount, food) > 0 || /cooked/.test(amount), `${x.id}: ${amount} ${food}`);
+    }
+    const n = nutritionOf(x);
+    assert.ok(n.kcal > 20 && n.kcal < 1100 && n.protein >= 0 && n.protein < 70, `${x.id}: ${JSON.stringify(n)}`);
+    if (x.counts.chicken === 170) assert.ok(n.protein >= 38, x.id);
+  }
+  assert.deepEqual(nutritionOf(byId("boiled-eggs")), { kcal: 180, protein: 13, formula: false });
+  assert.equal(nutritionOf({ custom: true, ingredients: [] }), null);
+});
+
+test("a day adds up, and own recipes without numbers are reported", () => {
+  const own = { id: "o", custom: true, ingredients: [], counts: {}, kcal: 100 };
+  const t = tallyDay([e("1", "boiled-eggs", "Snack"), e("2", "o", "Lunch"), e("3", "strawberry-banana", "Smoothie")], "2026-12-14", (id) => (id === "o" ? own : byId(id)));
+  assert.equal(t.nutrition.kcal, 280 + nutritionOf(byId("strawberry-banana")).kcal);
+  assert.equal(t.nutrition.noNumbers, 1);
+  assert.equal(t.nutrition.formula, true);
+});
+
+test("the goal counts formula first and says how much more to add", () => {
+  assert.deepEqual(goalFrom({}), DEFAULT_GOAL);
+  assert.equal(goalFrom({ "daily-goal": { id: "daily-goal", kcal: 2000 } }).kcal, 2000);
+  const at = (kcal, protein) => progress(DEFAULT_GOAL, { kcal, protein });
+  assert.equal(at(0, 0).kcalLeft, 1200);
+  assert.equal(at(0, 0).proteinLeft, 10);
+  assert.match(at(0, 0).next, /about 2 more meals/);
+  assert.match(at(650, 45).next, /about 1 more meal$/);
+  assert.match(at(1000, 45).next, /snack/);
+  assert.equal(at(1200, 45).next, "met");
+  assert.equal(at(1500, 60).kcalLeft, 0);
+  assert.match(at(1200, 0).next, /snack/);
+});
+
+test("restaurant meals count toward the goal, estimated or as entered", () => {
+  const out = (extra) => tallyDay([{ id: "9", type: "restaurant", refId: "limas", date: "2026-12-14", slot: "Lunch", ...extra }], "2026-12-14", byId).nutrition;
+  assert.equal(out({}).kcal, 490);
+  assert.equal(out({ kcal: 600, protein: 50 }).protein, 50);
 });
 
 test("month grid starts on Sunday and covers the month", () => {

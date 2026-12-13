@@ -1,4 +1,6 @@
 import { DAILY, LIMITS } from "./data/foods.js";
+import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
+import { restaurantById } from "./data/restaurants.js";
 
 export const pad = (n) => String(n).padStart(2, "0");
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -14,15 +16,31 @@ export function monthGrid(year, month) {
 
 const round = (n) => Math.round(n * 10) / 10;
 
+// Calories and protein for something on the calendar. Restaurant meals use the numbers saved with them, or an estimate.
+export function entryNutrition(e, recipeOf) {
+  if (e.type === "recipe") return recipeOf(e.refId) ? nutritionOf(recipeOf(e.refId)) : null;
+  const place = restaurantById[e.refId];
+  if (!place) return null;
+  const guess = eatOutEstimate(place);
+  return { kcal: e.kcal ?? guess.kcal, protein: e.protein ?? guess.protein, formula: false };
+}
+
 // Adds up a day's planned recipes against the daily amounts. `recipeOf` finds a recipe by id (built-in or your own).
-// Restaurant meals can't be counted, so `uncounted` says how many there are.
+// Restaurant meals can't be counted toward the every-day foods, so `uncounted` says how many there are.
 export function tallyDay(entries, date, recipeOf) {
   const day = entries.filter((e) => e.date === date);
   const total = {};
   const bySlot = {};
   let uncounted = 0;
+  // kcal and protein leave out formula; noNumbers is how many planned meals have a number missing.
+  const nutrition = { kcal: 0, protein: 0, noNumbers: 0, formula: false };
   for (const e of day) {
     const rec = e.type === "recipe" ? recipeOf(e.refId) : null;
+    const n = entryNutrition(e, recipeOf);
+    nutrition.kcal += n?.kcal ?? 0;
+    nutrition.protein += n?.protein ?? 0;
+    if (n?.formula) nutrition.formula = true;
+    if (n?.kcal == null || n?.protein == null) nutrition.noNumbers += 1;
     if (!rec) { uncounted += 1; continue; }
     for (const [k, v] of Object.entries(rec.counts || {})) {
       total[k] = (total[k] || 0) + v;
@@ -53,7 +71,7 @@ export function tallyDay(entries, date, recipeOf) {
     const swapped = f.key === "chicken" && !!total.fish && have < f.need;
     return { ...f, have, swapped, done: swapped || have >= f.need };
   });
-  return { daily, warnings, uncounted, count: day.length };
+  return { daily, warnings, uncounted, nutrition, count: day.length };
 }
 
 // Words that mean an ingredient someone typed is probably off the Phase 1 list.

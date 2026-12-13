@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { CalendarPlus, ExternalLink, Navigation, Phone } from "lucide-react";
+import { CalendarPlus, ExternalLink, LocateFixed, Navigation, Phone } from "lucide-react";
 import { CENTER, CHECKED, RESTAURANTS, TIERS } from "./data/restaurants.js";
 import { save } from "./store.js";
 
@@ -40,10 +40,12 @@ export default function MapPage({ calls, onAdd }) {
   const map = useRef(null);
   const pins = useRef({});
   const [sel, setSel] = useState(null);
+  const [me, setMe] = useState(null); // where this device is, kept only while the page is open
+  const [locating, setLocating] = useState("");
   const [tileError, setTileError] = useState(false);
 
   useEffect(() => {
-    const m = L.map(el.current, { scrollWheelZoom: false }).setView(CENTER, 12);
+    const m = L.map(el.current, { scrollWheelZoom: false, zoomAnimation: false }).setView(CENTER, 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -57,6 +59,23 @@ export default function MapPage({ calls, onAdd }) {
     return () => m.remove();
   }, []);
 
+  const locate = () => {
+    if (!navigator.geolocation) { setLocating("This browser can't share a location."); return; }
+    setLocating("Finding you...");
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setMe([p.coords.latitude, p.coords.longitude]); setLocating(""); },
+      (e) => setLocating(e.code === 1 ? "Location is blocked for this site. Allow it in the browser's settings, then try again." : "Your location couldn't be found. Try again."),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
+  useEffect(() => {
+    if (!me) return undefined;
+    const dot = L.circleMarker(me, { pane: "tooltipPane", radius: 8, color: "#fff", weight: 3, fillColor: "#1A66C9", fillOpacity: 1 }).bindTooltip("You are here").addTo(map.current);
+    map.current.fitBounds([me, ...RESTAURANTS.map((r) => r.pos)], { padding: [34, 34] });
+    return () => dot.remove();
+  }, [me]);
+  const miles = (pos) => (map.current.distance(me, pos) / 1609.34).toFixed(1);
+
   useEffect(() => {
     for (const [id, p] of Object.entries(pins.current)) {
       p.getElement()?.firstChild.classList.toggle("on", id === sel);
@@ -64,13 +83,14 @@ export default function MapPage({ calls, onAdd }) {
     }
     const r = RESTAURANTS.find((x) => x.id === sel);
     if (!r) return;
-    map.current.panTo(r.pos);
+    map.current.setView(r.pos, Math.max(map.current.getZoom(), 16));
     document.getElementById(`place-${sel}`)?.scrollIntoView({ block: "nearest" });
   }, [sel]);
 
   return (
     <div className="page">
-      <div className="page-head"><h1>Map</h1></div>
+      <div className="page-head"><h1>Map</h1><button className="btn" onClick={locate}><LocateFixed size={15} /> Use my location</button></div>
+      <p className="hint" role="status">{locating || (me ? "Distances are in a straight line from you. Directions gives the driving distance. Your location isn't saved or shared." : "")}</p>
       <p className="warn">
         <span><b>None of these is confirmed yet.</b> No menu we read ({CHECKED}) shows a full Phase 1 meal, and we haven't called anyone. Phone first, ask about oil, marinade and butter, and check with the dietitian before eating out in Phase 1.</span>
       </p>
@@ -88,7 +108,7 @@ export default function MapPage({ calls, onAdd }) {
                 <article key={r.id} id={`place-${r.id}`} className={`place${sel === r.id ? " on" : ""}`}>
                   <button className="place-open" aria-expanded={sel === r.id} onClick={() => setSel(sel === r.id ? null : r.id)}>
                     <span className={`pin ${r.tier}`}>{i + 1}</span>
-                    <span><b>{r.name}</b><small>{r.kind}</small></span>
+                    <span><b>{r.name}</b><small>{r.kind}{me && `, ${miles(r.pos)} mi away`}</small></span>
                     <small className={`call ${calls[r.id]?.answer || ""}`}>{CALL[calls[r.id]?.answer] || "Not called"}</small>
                   </button>
                   {sel === r.id && (

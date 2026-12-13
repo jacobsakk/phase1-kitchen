@@ -1,0 +1,53 @@
+// Calories and protein, worked out from each recipe's ingredients.
+// PER_100G is [calories, grams of protein] per 100 g, raw unless noted, from USDA FoodData Central (SR Legacy).
+const PER_100G = {
+  chicken: [120, 22.5], fish: [82, 17.8], egg: [143, 12.6], potato: [77, 2.05],
+  rice: [365, 7.13], riceCooked: [130, 2.69], riceNoodles: [364, 5.95], riceFlour: [366, 5.95],
+  apple: [48, 0.27], banana: [89, 1.09], strawberry: [32, 0.67], melon: [34, 0.84], avocado: [160, 2],
+  tomato: [18, 0.88], cucumber: [10, 0.59], carrot: [41, 0.93], spinach: [23, 2.86], lettuce: [15, 1.36],
+  onion: [40, 1.1], garlic: [149, 6.36], lemon: [22, 0.35], oliveOil: [884, 0], honey: [304, 0.3],
+};
+// Grams in one piece, or in one of the unit named.
+const PIECE = { egg: 50, potato: 170, apple: 161, banana: 118, strawberry: 12, melon: 69, avocado: 200, tomato: 123, cucumber: 280, carrot: 61, lettuce: 10, onion: 110 };
+const CUP = { rice: 185, riceCooked: 158, riceFlour: 158, spinach: 30 };
+const TBSP = { oliveOil: 13.5, honey: 21, lemon: 15, onion: 10 };
+// Too little to matter in the amounts used. Formula isn't here because the serving is set by the dietitian.
+export const UNCOUNTED = ["salt", "pepper", "paprika", "cinnamon", "cumin", "turmeric", "mint", "oregano", "coriander", "rosemary", "basil", "thyme", "dill", "parsley", "ginger", "scallion", "water", "ice"];
+
+const number = (t) => {
+  const m = t.match(/^(?:(\d+) )?(\d+)\/(\d+)/);
+  return m ? Number(m[1] || 0) + m[2] / m[3] : Number(t.match(/^\d+/)?.[0]);
+};
+
+// [amount, food] as it's written in a recipe, in grams.
+export function grams(amount, food) {
+  const said = amount.match(/\((\d+) g\)/);
+  if (said) return Number(said[1]);
+  const n = number(amount);
+  if (/clove/.test(amount)) return n * 3;
+  if (/\bcups?\b/.test(amount)) return n * CUP[food];
+  if (/\btbsp\b/.test(amount)) return n * TBSP[food];
+  if (/\btsp\b/.test(amount)) return (n * TBSP[food]) / 3;
+  return n * PIECE[food];
+}
+
+// A restaurant meal before anyone enters real numbers: a plain chicken breast with a cup of rice and 2 tsp oil,
+// or just the rice at a place that can only do sides. No restaurant here publishes numbers for a plain plate.
+export const eatOutEstimate = (place) => (place.tier === "side" ? { kcal: 210, protein: 4 } : { kcal: 490, protein: 42 });
+
+// { kcal, protein, formula } for one serving, or null for one of your own recipes with no numbers entered.
+export function nutritionOf(recipe) {
+  if (recipe.custom) return recipe.kcal == null && recipe.protein == null ? null : { kcal: recipe.kcal ?? null, protein: recipe.protein ?? null, formula: false };
+  let kcal = 0;
+  let protein = 0;
+  let formula = false;
+  for (const [amount, food] of recipe.ingredients) {
+    if (food === "formula") formula = true;
+    if (food === "formula" || UNCOUNTED.includes(food)) continue;
+    const key = food === "rice" && /cooked/.test(amount) ? "riceCooked" : food;
+    const g = grams(amount, key) / 100;
+    kcal += g * PER_100G[key][0];
+    protein += g * PER_100G[key][1];
+  }
+  return { kcal: Math.round(kcal / 10) * 10, protein: Math.round(protein), formula };
+}

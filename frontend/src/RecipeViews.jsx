@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarPlus, Clock, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { DAILY, FOODS, LIMITS } from "./data/foods.js";
+import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
 import { SECTIONS } from "./data/recipes.js";
 import { DayPicker, Modal } from "./ui.jsx";
 import { offPlan, SLOTS } from "./tally.js";
@@ -16,6 +17,19 @@ export const countText = (counts = {}) =>
     daily: DAILY.includes(f),
     text: `${frac(counts[f.key])}${f.unit ? ` ${f.unit}` : ""} ${(counts[f.key] <= 1 ? f.label.replace(/(oe)?s$/, (m) => (m === "oes" ? "o" : "")) : f.label).toLowerCase()}`,
   }));
+
+// "520 cal" and "43 g protein" for one serving. Nothing shows for a recipe without numbers.
+export function Nutrition({ recipe, numbers }) {
+  const n = numbers || nutritionOf(recipe);
+  if (!n) return null;
+  return (
+    <span className="nutrition">
+      {n.kcal != null && <span><b>{n.kcal}</b> cal</span>}
+      {n.protein != null && <span><b>{n.protein}</b> g protein</span>}
+      {n.formula && <span>plus formula</span>}
+    </span>
+  );
+}
 
 function OffPlanNote({ hits }) {
   if (!hits.length) return null;
@@ -34,6 +48,7 @@ export function RecipeBody({ recipe }) {
     <>
       {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
       <p className="meta">{recipe.time ? <><Clock size={14} /> {recipe.time} min</> : null}<span>1 serving</span>{recipe.custom && <span>Your recipe</span>}</p>
+      <Nutrition recipe={recipe} />
       {recipe.custom && <OffPlanNote hits={offPlan(recipe.ingredients)} />}
       <div className="recipe-cols">
         <section>
@@ -49,6 +64,7 @@ export function RecipeBody({ recipe }) {
         </section>
       </div>
       {counts.length > 0 && <p className="counts-line"><b>Counts toward the day:</b> {counts.map((c) => c.text).join(", ")}</p>}
+      {!recipe.custom && <p className="hint">Calories and protein are estimates from the ingredient amounts, counting all the oil.{recipe.ingredients.some((i) => i[1] === "formula") && " Formula isn't included here. The daily goal counts it separately."}</p>}
     </>
   );
 }
@@ -77,14 +93,30 @@ const slotFor = (item) => {
   return /omelet|pancake|porridge/i.test(item.title || "") ? "Breakfast" : "Dinner";
 };
 
+// Calories and protein for a restaurant meal. A blank or bad number keeps the last good one.
+export function EatOutNumbers({ numbers, onChange }) {
+  const put = (k) => (e) => { if (e.target.value !== "" && e.target.validity.valid) onChange({ ...numbers, [k]: Number(e.target.value) }); };
+  return (
+    <>
+      <div className="row numbers">
+        <label>Calories<input type="number" min="0" max="9999" step="any" defaultValue={numbers.kcal} onChange={put("kcal")} /></label>
+        <label>Protein in grams<input type="number" min="0" max="999" step="any" defaultValue={numbers.protein} onChange={put("protein")} /></label>
+      </div>
+      <p className="hint">These start as a rough guess for a plain plate, not the restaurant's numbers. Change them to match what's ordered.</p>
+    </>
+  );
+}
+
 // Put a recipe or a restaurant on one or more days.
 export function AddModal({ item, type, day, onClose, onAdded }) {
   const [days, setDays] = useState(day ? [day] : []);
   const [slot, setSlot] = useState(slotFor(item));
   const toggle = (d) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
   const title = item.title || item.name;
+  const eatOut = type === "restaurant";
+  const [numbers, setNumbers] = useState(eatOut ? eatOutEstimate(item) : {});
   const add = () => {
-    days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, title, at: Date.now() }));
+    days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, title, at: Date.now(), ...numbers }));
     onAdded(days, title);
   };
   return (
@@ -95,6 +127,7 @@ export function AddModal({ item, type, day, onClose, onAdded }) {
           <label key={s} className={`chip${slot === s ? " on" : ""}`}><input type="radio" name="slot" checked={slot === s} onChange={() => setSlot(s)} />{s}</label>
         ))}
       </fieldset>
+      {eatOut && <EatOutNumbers numbers={numbers} onChange={setNumbers} />}
       <p className="label">Which days? Pick as many as you like.</p>
       <DayPicker picked={days} onToggle={toggle} />
       <div className="actions">
@@ -113,8 +146,8 @@ const lines = (t) => t.split("\n").map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])
 export function RecipeForm({ recipe, section, onClose, onSaved }) {
   const [f, setF] = useState(() =>
     recipe
-      ? { ...recipe, time: recipe.time || "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
-      : { title: "", section, time: "", blurb: "", ingredients: "", steps: "", counts: {} },
+      ? { ...recipe, time: recipe.time || "", kcal: recipe.kcal ?? "", protein: recipe.protein ?? "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
+      : { title: "", section, time: "", kcal: "", protein: "", blurb: "", ingredients: "", steps: "", counts: {} },
   );
   const put = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = (e) => {
@@ -124,6 +157,8 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
       id: recipe?.id || `own-${newId()}`, custom: true, title: f.title.trim(), section: f.section, time: Number(f.time) || 0,
       blurb: f.blurb.trim(), ingredients: lines(f.ingredients), steps: lines(f.steps), counts,
     };
+    // Left out when blank, so an unknown amount never counts as zero.
+    for (const k of ["kcal", "protein"]) if (f[k] !== "") out[k] = Number(f[k]);
     if (!out.title || !out.ingredients.length || !out.steps.length) return;
     save("recipes", out);
     onSaved(out);
@@ -135,6 +170,10 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
         <div className="row">
           <label>Section<select value={f.section} onChange={put("section")}>{SECTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
           <label>Minutes (optional)<input type="number" min="0" max="999" value={f.time} onChange={put("time")} /></label>
+        </div>
+        <div className="row">
+          <label>Calories per serving (optional)<input type="number" min="0" max="9999" step="any" value={f.kcal} onChange={put("kcal")} /></label>
+          <label>Protein in grams (optional)<input type="number" min="0" max="999" step="any" value={f.protein} onChange={put("protein")} /></label>
         </div>
         <label>Short description (optional)<input maxLength={140} value={f.blurb} onChange={put("blurb")} /></label>
         <label>Ingredients, one per line<textarea required rows={6} maxLength={3000} value={f.ingredients} onChange={put("ingredients")} placeholder={"6 oz chicken breast\n1 cup cooked white rice"} /></label>
