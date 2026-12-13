@@ -82,7 +82,8 @@ export async function startSync() {
     remote = { put: (kind, item) => fs.setDoc(at(kind, item.id), item), del: (kind, id) => fs.deleteDoc(at(kind, id)) };
     for (const kind of KINDS) {
       if (upload) Object.values(state.data[kind]).forEach((item) => remote.put(kind, item).catch(failed));
-      fs.onSnapshot(fs.collection(db, "plans", plan, kind), (snap) => {
+      // Metadata changes matter: for an empty list, the server confirming it is the only news there is.
+      fs.onSnapshot(fs.collection(db, "plans", plan, kind), { includeMetadataChanges: true }, (snap) => {
         // An empty answer from the cache while offline isn't news; keep what's on the device.
         if (snap.metadata.fromCache && snap.empty) return;
         set({ data: { ...state.data, [kind]: Object.fromEntries(snap.docs.map((d) => [d.id, d.data()])) }, sync: "shared" });
