@@ -35,14 +35,15 @@ export function grams(amount, food) {
 // or just the rice at a place that can only do sides. No restaurant here publishes numbers for a plain plate.
 export const eatOutEstimate = (place) => (place.tier === "side" ? { kcal: 210, protein: 4 } : { kcal: 490, protein: 42 });
 
-// { kcal, protein, formula } for one serving, or null for one of your own recipes with no numbers entered.
+// { kcal, protein, formula } for one serving: kcal and protein leave out formula, and formula is how many servings of it
+// go in, or null for one of your own recipes with no numbers entered.
 export function nutritionOf(recipe) {
-  if (recipe.custom) return recipe.kcal == null && recipe.protein == null ? null : { kcal: recipe.kcal ?? null, protein: recipe.protein ?? null, formula: false };
+  if (recipe.custom) return recipe.kcal == null && recipe.protein == null && !recipe.formula ? null : { kcal: recipe.kcal ?? null, protein: recipe.protein ?? null, formula: recipe.formula || 0 };
   let kcal = 0;
   let protein = 0;
-  let formula = false;
+  let formula = 0;
   for (const [amount, food] of recipe.ingredients) {
-    if (food === "formula") formula = true;
+    if (food === "formula") formula += Number(amount.match(/^\d+/)[0]);
     if (food === "formula" || UNCOUNTED.includes(food)) continue;
     const key = food === "rice" && /cooked/.test(amount) ? "riceCooked" : food;
     const g = grams(amount, key) / 100;

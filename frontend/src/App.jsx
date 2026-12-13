@@ -105,7 +105,7 @@ export default function App() {
                 <div>
                   {todays.length === 0 && <p className="empty">Nothing planned for today.</p>}
                   <ul className="plain">{todays.map((e) => <li key={e.id}><small>{e.slot}</small>{entryTitle(e, recipeOf)}</li>)}</ul>
-                  <p className="hint">Formula is the other part of Phase 1, at half of daily energy needs. The dietitian sets the amount.</p>
+                  <p className="hint">Formula is half of the day's calories in Phase 1. Add the formula smoothies you'll make so they count.</p>
                 </div>
                 <DayTally tally={tallyDay(entries, today, recipeOf)} goal={goalFrom(data.calls)} />
               </div>

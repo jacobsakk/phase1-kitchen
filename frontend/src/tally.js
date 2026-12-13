@@ -22,7 +22,7 @@ export function entryNutrition(e, recipeOf) {
   const place = restaurantById[e.refId];
   if (!place) return null;
   const guess = eatOutEstimate(place);
-  return { kcal: e.kcal ?? guess.kcal, protein: e.protein ?? guess.protein, formula: false };
+  return { kcal: e.kcal ?? guess.kcal, protein: e.protein ?? guess.protein, formula: 0 };
 }
 
 // Adds up a day's planned recipes against the daily amounts. `recipeOf` finds a recipe by id (built-in or your own).
@@ -32,14 +32,14 @@ export function tallyDay(entries, date, recipeOf) {
   const total = {};
   const bySlot = {};
   let uncounted = 0;
-  // kcal and protein leave out formula; noNumbers is how many planned meals have a number missing.
-  const nutrition = { kcal: 0, protein: 0, noNumbers: 0, formula: false };
+  // kcal and protein leave out formula, which is counted in servings; noNumbers is how many planned meals have a number missing.
+  const nutrition = { kcal: 0, protein: 0, noNumbers: 0, formula: 0 };
   for (const e of day) {
     const rec = e.type === "recipe" ? recipeOf(e.refId) : null;
     const n = entryNutrition(e, recipeOf);
     nutrition.kcal += n?.kcal ?? 0;
     nutrition.protein += n?.protein ?? 0;
-    if (n?.formula) nutrition.formula = true;
+    nutrition.formula += n?.formula ?? 0;
     if (n?.kcal == null || n?.protein == null) nutrition.noNumbers += 1;
     if (!rec) { uncounted += 1; continue; }
     for (const [k, v] of Object.entries(rec.counts || {})) {

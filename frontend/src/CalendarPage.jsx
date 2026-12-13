@@ -12,7 +12,7 @@ export const bySlot = (a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) ||
 // A recipe you renamed shows its new name on days it was already planned.
 export const entryTitle = (e, recipeOf) => (e.type === "recipe" && recipeOf(e.refId)?.title) || e.title;
 
-const FIELDS = [["kcal", "Calories for the day"], ["protein", "Protein for the day (g)"], ["formulaKcal", "Calories from formula"], ["formulaProtein", "Protein from formula (g)"]];
+const FIELDS = [["kcal", "Calories for the day"], ["protein", "Protein for the day (g)"], ["formulaKcal", "Calories that should be formula"], ["servingKcal", "Calories in 1 formula serving"], ["servingProtein", "Protein in 1 formula serving (g)"]];
 
 function GoalForm({ goal, onDone }) {
   const submit = (e) => {
@@ -24,16 +24,14 @@ function GoalForm({ goal, onDone }) {
   // Formula is half of the day's calories in Phase 1, so it follows a new calorie goal until it's changed by hand.
   const follow = (e) => {
     if (e.target.name !== "kcal") return;
-    const half = Number(e.target.value) / 2;
-    e.currentTarget.elements.formulaKcal.value = Math.round(half);
-    e.currentTarget.elements.formulaProtein.value = Math.round(half * 0.035);
+    e.currentTarget.elements.formulaKcal.value = Math.round(Number(e.target.value) / 2);
   };
   return (
     <form className="goal-form" onSubmit={submit} onInput={follow}>
       <div className="row">
-        {FIELDS.map(([k, label]) => <label key={k}>{label}<input name={k} type="number" required min={k.startsWith("formula") ? 0 : 1} max="9999" step="any" defaultValue={goal[k]} /></label>)}
+        {FIELDS.map(([k, label]) => <label key={k}>{label}<input name={k} type="number" required min={k === "formulaKcal" || k === "servingProtein" ? 0 : 1} max="9999" step="any" defaultValue={goal[k]} /></label>)}
       </div>
-      <p className="hint">Formula is filled in as half the calories. Use the care team's numbers if you have them. This changes every day, for everyone on this calendar.</p>
+      <p className="hint">Use the care team's numbers if you have them, and copy the two formula serving numbers from how you mix one smoothie. This changes every day, for everyone on this calendar.</p>
       <div className="actions">
         <button className="btn primary">Save goal</button>
         <button type="button" className="btn" onClick={onDone}>Cancel</button>
@@ -44,17 +42,17 @@ function GoalForm({ goal, onDone }) {
 
 const n0 = (n) => Math.round(n).toLocaleString("en-US");
 
-// The day's calories and protein against the goal. Formula is counted first; planned food fills the rest.
+// The day's calories and protein against the goal. Formula counts once its smoothie is planned.
 function Goal({ goal, planned }) {
   const [editing, setEditing] = useState(false);
   if (editing) return <section className="totals"><h3>Daily goal</h3><GoalForm goal={goal} onDone={() => setEditing(false)} /></section>;
   const p = progress(goal, planned);
   const left = [p.kcalLeft > 0 && `${n0(p.kcalLeft)} calories`, p.proteinLeft > 0 && `${n0(p.proteinLeft)} g protein`].filter(Boolean).join(" and ");
-  const rows = [["Calories", p.kcal, goal.formulaKcal, planned.kcal, goal.kcal, ""], ["Protein", p.protein, goal.formulaProtein, planned.protein, goal.protein, " g"]];
+  const rows = [["Calories", p.kcal, p.formulaKcal, planned.kcal, goal.kcal, ""], ["Protein", p.protein, p.formulaProtein, planned.protein, goal.protein, " g"]];
   return (
     <section className="totals">
       <div className="goal-head"><h3>Daily goal</h3><button className="btn" onClick={() => setEditing(true)}>Change goal</button></div>
-      <p className={`goal-next${p.next === "met" ? " met" : ""}`}>{p.next === "met" ? <><Check size={16} /> Calories and protein met</> : <><b>{p.next}</b> <span>{left} to go</span></>}</p>
+      <p className={`goal-next${p.next === "met" ? " met" : ""}`}>{p.next === "met" ? <><Check size={16} /> Calories and protein met</> : <><b>{p.next}</b> {left && <span>{left} to go</span>}</>}</p>
       {rows.map(([label, have, formula, food, need, unit]) => (
         <div key={label} className="goal-row">
           <p><span>{label}</span><b>{n0(have)} of {n0(need)}{unit}</b></p>
@@ -62,9 +60,10 @@ function Goal({ goal, planned }) {
             <i className="formula" style={{ width: `${Math.min(100, (formula / need) * 100)}%` }} />
             <i style={{ width: `${Math.max(0, Math.min(100 - (formula / need) * 100, (food / need) * 100))}%` }} />
           </div>
-          <small>{n0(formula)}{unit} formula + {n0(food)}{unit} planned food</small>
+          <small>{n0(formula)}{unit} from formula + {n0(food)}{unit} from food</small>
         </div>
       ))}
+      <p className="hint">Formula smoothies planned: {n0(p.formulaKcal)} of {n0(goal.formulaKcal)} formula calories.</p>
       {planned.noNumbers > 0 && <p className="hint">{planned.noNumbers === 1 ? "1 planned meal is" : `${planned.noNumbers} planned meals are`} missing a number, so the real total is higher.</p>}
     </section>
   );

@@ -71,6 +71,8 @@ export const RECIPES = [
     "The time doesn't include chilling."),
 
   // -------------------------------------------------------------- smoothies
+  r("plain-formula", "smoothies", "Plain Formula Shake", 2, "Just the formula, for when the day's fruit is used up.", {},
+    [["1 serving", "formula", "chilled"]], ["Mix the formula the way its label or the dietitian says.", "Chill it, then shake or blend for a few seconds.", "Drink right away."]),
   r("strawberry-banana", "smoothies", "Strawberry Banana", 5, "The classic, made with formula instead of milk.", { strawberry: 5, banana: 1 },
     [["1 serving", "formula", "chilled"], ["1", "banana"], ["5", "strawberry", "hulled"], ["4 cubes", "ice"]], ["Blend the fruit and ice until smooth.", "Add the formula and blend for a few seconds.", "Drink right away."]),
   r("banana-cinnamon-shake", "smoothies", "Banana Cinnamon Shake", 5, "Thick and sweet, like a milkshake.", { banana: 1, honey: 1 },

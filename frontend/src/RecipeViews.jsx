@@ -5,7 +5,8 @@ import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
 import { SECTIONS } from "./data/recipes.js";
 import { DayPicker, Modal } from "./ui.jsx";
 import { offPlan, SLOTS } from "./tally.js";
-import { deleteRecipe, newId, save } from "./store.js";
+import { deleteRecipe, newId, save, useStore } from "./store.js";
+import { goalFrom, withFormula } from "./goal.js";
 
 const TRACKED = [...DAILY, ...LIMITS];
 const frac = (n) => ({ 0.5: "1/2", 0.33: "1/3", 1.5: "1 1/2" })[n] || n;
@@ -20,13 +21,14 @@ export const countText = (counts = {}) =>
 
 // "520 cal" and "43 g protein" for one serving. Nothing shows for a recipe without numbers.
 export function Nutrition({ recipe, numbers }) {
-  const n = numbers || nutritionOf(recipe);
+  const goal = goalFrom(useStore().data.calls);
+  const n = withFormula(numbers || nutritionOf(recipe), goal);
   if (!n) return null;
   return (
     <span className="nutrition">
       {n.kcal != null && <span><b>{n.kcal}</b> cal</span>}
       {n.protein != null && <span><b>{n.protein}</b> g protein</span>}
-      {n.formula && <span>plus formula</span>}
+      {n.formula > 0 && <span>with formula</span>}
     </span>
   );
 }
@@ -64,7 +66,7 @@ export function RecipeBody({ recipe }) {
         </section>
       </div>
       {counts.length > 0 && <p className="counts-line"><b>Counts toward the day:</b> {counts.map((c) => c.text).join(", ")}</p>}
-      {!recipe.custom && <p className="hint">Calories and protein are estimates from the ingredient amounts, counting all the oil.{recipe.ingredients.some((i) => i[1] === "formula") && " Formula isn't included here. The daily goal counts it separately."}</p>}
+      {!recipe.custom && <p className="hint">Calories and protein are estimates from the ingredient amounts, counting all the oil.{recipe.ingredients.some((i) => i[1] === "formula") && " The formula's share uses the per-serving numbers set under Change goal on the calendar."}</p>}
     </>
   );
 }
@@ -146,8 +148,8 @@ const lines = (t) => t.split("\n").map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])
 export function RecipeForm({ recipe, section, onClose, onSaved }) {
   const [f, setF] = useState(() =>
     recipe
-      ? { ...recipe, time: recipe.time || "", kcal: recipe.kcal ?? "", protein: recipe.protein ?? "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
-      : { title: "", section, time: "", kcal: "", protein: "", blurb: "", ingredients: "", steps: "", counts: {} },
+      ? { ...recipe, time: recipe.time || "", kcal: recipe.kcal ?? "", protein: recipe.protein ?? "", formula: recipe.formula || "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
+      : { title: "", section, time: "", kcal: "", protein: "", formula: "", blurb: "", ingredients: "", steps: "", counts: {} },
   );
   const put = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = (e) => {
@@ -159,6 +161,7 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
     };
     // Left out when blank, so an unknown amount never counts as zero.
     for (const k of ["kcal", "protein"]) if (f[k] !== "") out[k] = Number(f[k]);
+    if (Number(f.formula) > 0) out.formula = Number(f.formula);
     if (!out.title || !out.ingredients.length || !out.steps.length) return;
     save("recipes", out);
     onSaved(out);
@@ -175,6 +178,12 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
           <label>Calories per serving (optional)<input type="number" min="0" max="9999" step="any" value={f.kcal} onChange={put("kcal")} /></label>
           <label>Protein in grams (optional)<input type="number" min="0" max="999" step="any" value={f.protein} onChange={put("protein")} /></label>
         </div>
+        {(f.section === "smoothies" || Number(f.formula) > 0) && (
+          <div>
+            <label>Servings of formula in it (0 if none)<input type="number" min="0" max="9" step="any" value={f.formula} onChange={put("formula")} /></label>
+            <p className="hint">The formula's calories and protein are added for you, so leave them out of the two boxes above.</p>
+          </div>
+        )}
         <label>Short description (optional)<input maxLength={140} value={f.blurb} onChange={put("blurb")} /></label>
         <label>Ingredients, one per line<textarea required rows={6} maxLength={3000} value={f.ingredients} onChange={put("ingredients")} placeholder={"6 oz chicken breast\n1 cup cooked white rice"} /></label>
         <OffPlanNote hits={offPlan(lines(f.ingredients))} />
