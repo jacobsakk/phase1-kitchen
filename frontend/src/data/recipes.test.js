@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAILY, FOODS, LIMITS } from "./foods.js";
+import { ASK_FIRST, DAILY, FOODS, LIMITS } from "./foods.js";
 import { RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
@@ -97,6 +97,13 @@ test("restaurant meals count toward the goal, estimated or as entered", () => {
   const out = (extra) => tallyDay([{ id: "9", type: "restaurant", refId: "limas", date: "2026-12-14", slot: "Lunch", ...extra }], "2026-12-14", byId).nutrition;
   assert.equal(out({}).kcal, 490);
   assert.equal(out({ kcal: 600, protein: 50 }).protein, 50);
+});
+
+test("power shakes are high in calories and say to ask first", () => {
+  const shakes = RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "orgain"));
+  assert.equal(shakes.length, 6);
+  for (const x of shakes) assert.ok(withFormula(nutritionOf(x), DEFAULT_GOAL).kcal >= 500, x.id);
+  assert.ok(ASK_FIRST.orgain);
 });
 
 test("month grid starts on Sunday and covers the month", () => {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CalendarPlus, Clock, Pencil, Trash2, TriangleAlert } from "lucide-react";
-import { DAILY, FOODS, LIMITS } from "./data/foods.js";
+import { ASK_FIRST, DAILY, FOODS, LIMITS } from "./data/foods.js";
 import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
 import { SECTIONS } from "./data/recipes.js";
 import { DayPicker, Modal } from "./ui.jsx";
@@ -43,6 +43,9 @@ function OffPlanNote({ hits }) {
   );
 }
 
+// Why to check with the dietitian first, for a built-in recipe that uses something off the lists.
+export const askFirst = (recipe) => (recipe.custom ? [] : recipe.ingredients.map((i) => ASK_FIRST[i[1]]).filter(Boolean));
+
 // The body of a recipe, the same in the menu and on the calendar.
 export function RecipeBody({ recipe }) {
   const counts = countText(recipe.counts);
@@ -52,6 +55,7 @@ export function RecipeBody({ recipe }) {
       <p className="meta">{recipe.time ? <><Clock size={14} /> {recipe.time} min</> : null}<span>1 serving</span>{recipe.custom && <span>Your recipe</span>}</p>
       <Nutrition recipe={recipe} />
       {recipe.custom && <OffPlanNote hits={offPlan(recipe.ingredients)} />}
+      {askFirst(recipe).map((t) => <p key={t} className="warn"><TriangleAlert size={16} /><span>{t}</span></p>)}
       <div className="recipe-cols">
         <section>
           <h3>Ingredients</h3>

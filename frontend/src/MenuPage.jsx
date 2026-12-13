@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CalendarPlus, Clock, Plus, Search } from "lucide-react";
 import { FOODS } from "./data/foods.js";
 import { RECIPES, SECTIONS } from "./data/recipes.js";
-import { countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
+import { askFirst, countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
 
 const words = (r) => `${r.title} ${r.blurb} ${r.ingredients.map((i) => (r.custom ? i : FOODS[i[1]])).join(" ")}`.toLowerCase();
 
@@ -38,7 +38,7 @@ export default function MenuPage({ own, onAdd }) {
           <article key={r.id} className="card">
             <button className="card-open" onClick={() => setOpen(r.id)}>
               <h2>{r.title}</h2>
-              <span className="meta">{r.time ? <><Clock size={13} /> {r.time} min</> : null}{r.custom && <em>Yours</em>}</span>
+              <span className="meta">{r.time ? <><Clock size={13} /> {r.time} min</> : null}{r.custom && <em>Yours</em>}{askFirst(r).length > 0 && <em>Ask dietitian first</em>}</span>
               <Nutrition recipe={r} />
               <span className="blurb">{r.blurb}</span>
             </button>

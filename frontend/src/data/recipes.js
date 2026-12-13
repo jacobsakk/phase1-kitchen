@@ -3,6 +3,9 @@
 const r = (id, section, title, time, blurb, counts, ingredients, steps, tip) => ({ id, section, title, time, blurb, counts, ingredients, steps, tip });
 const CH = "6 oz (170 g)";
 const SP = [["pinch", "salt"], ["pinch", "pepper"]];
+const SCOOPS = "2 scoops (36 g)";
+const THIN = "The powder thickens as it sits. Add a splash of cold water if it gets too thick.";
+const RICE_TIP = "Use rice that went into the fridge within an hour of cooking. Add a splash of cold water if the shake gets too thick.";
 const COOKED = "Cook until the thickest part reaches 165°F (74°C).";
 
 export const SECTIONS = [
@@ -71,6 +74,18 @@ export const RECIPES = [
     "The time doesn't include chilling."),
 
   // -------------------------------------------------------------- smoothies
+  r("avocado-banana-power", "smoothies", "Avocado Banana Power Shake", 5, "The biggest one: thick, creamy and lightly sweet.", { avocado: 0.5, banana: 1, honey: 1 },
+    [["1 serving", "formula", "chilled"], [SCOOPS, "orgain"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 tbsp", "honey"], ["2 tsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the avocado, banana, honey, oil and ice with half the formula until creamy.", "Add the powder and blend until no lumps are left.", "Add the rest of the formula and blend for a few seconds."], THIN),
+  r("apple-pie-power", "smoothies", "Apple Pie Power Shake", 10, "Soft apple and cinnamon, thickened with white rice.", { apple: 1, honey: 1 },
+    [["1 serving", "formula", "chilled"], [SCOOPS, "orgain"], ["1", "apple", "diced"], ["1/2 cup cooked", "rice", "cold"], ["1 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1/2 tsp", "cinnamon"], ["2 tbsp", "water"], ["4 cubes", "ice"]], ["Simmer the apple with the water, covered, for 5 minutes until soft. Let it cool.", "Blend the apple, rice, honey, oil, cinnamon and ice with half the formula for a full minute, until smooth.", "Add the powder and blend until no lumps are left.", "Add the rest of the formula and blend for a few seconds."], RICE_TIP),
+  r("strawberry-rice-power", "smoothies", "Strawberries and Cream Power Shake", 5, "Tastes like strawberry rice pudding, and leaves the bananas for later.", { strawberry: 5, honey: 1.5 },
+    [["1 serving", "formula", "chilled"], [SCOOPS, "orgain"], ["5", "strawberry", "hulled"], ["1/2 cup cooked", "rice", "cold"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the strawberries, rice, honey, oil and ice with half the formula for a full minute, until smooth.", "Add the powder and blend until no lumps are left.", "Add the rest of the formula and blend for a few seconds."], RICE_TIP),
+  r("cinnamon-roll-power", "smoothies", "Cinnamon Roll Power Shake", 5, "Banana, cinnamon and rice. No formula in this one.", { banana: 1, honey: 1.5 },
+    [[SCOOPS, "orgain"], ["1 ripe", "banana"], ["3/4 cup cooked", "rice", "cold"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 tsp", "cinnamon"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder for a full minute, until smooth.", "Add the powder and blend until no lumps are left."], RICE_TIP),
+  r("green-power", "smoothies", "Green Power Shake", 5, "Avocado and banana hide the spinach. No formula in this one.", { spinach: 1, avocado: 0.5, banana: 1, honey: 1.5 },
+    [[SCOOPS, "orgain"], ["1 cup", "spinach"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend the spinach and water until no flecks are left.", "Add the avocado, banana, honey, oil and ice. Blend until creamy.", "Add the powder and blend until no lumps are left."], THIN),
+  r("melon-avocado-power", "smoothies", "Melon Avocado Power Shake", 5, "Fresh and creamy, with no banana and no formula.", { melon: 1, avocado: 0.5, honey: 1.5 },
+    [[SCOOPS, "orgain"], ["1 slice", "melon", "cubed"], ["1/2", "avocado"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 tbsp", "lemon"], ["3/4 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder until creamy.", "Add the powder and blend until no lumps are left."], THIN),
   r("plain-formula", "smoothies", "Plain Formula Shake", 2, "Just the formula, for when the day's fruit is used up.", {},
     [["1 serving", "formula", "chilled"]], ["Mix the formula the way its label or the dietitian says.", "Chill it, then shake or blend for a few seconds.", "Drink right away."]),
   r("strawberry-banana", "smoothies", "Strawberry Banana", 5, "The classic, made with formula instead of milk.", { strawberry: 5, banana: 1 },

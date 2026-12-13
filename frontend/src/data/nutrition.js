@@ -5,6 +5,8 @@ const PER_100G = {
   rice: [365, 7.13], riceCooked: [130, 2.69], riceNoodles: [364, 5.95], riceFlour: [366, 5.95],
   apple: [48, 0.27], banana: [89, 1.09], strawberry: [32, 0.67], melon: [34, 0.84], avocado: [160, 2],
   tomato: [18, 0.88], cucumber: [10, 0.59], carrot: [41, 0.93], spinach: [23, 2.86], lettuce: [15, 1.36],
+  // From Orgain's label: 140 calories and 21 g protein in 2 scoops (36 g).
+  orgain: [388.9, 58.3],
   onion: [40, 1.1], garlic: [149, 6.36], lemon: [22, 0.35], oliveOil: [884, 0], honey: [304, 0.3],
 };
 // Grams in one piece, or in one of the unit named.

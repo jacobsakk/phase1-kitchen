@@ -1,5 +1,5 @@
 // The Phase 1 allowed foods. Recipes can only use foods in this list (recipes.test.js checks it), so a recipe
-// with something off the list can't slip in. Where the sheets disagree, the stricter one wins.
+// with something off the list can't slip in. The one exception is in ASK_FIRST. Where the sheets disagree, the stricter one wins.
 export const FOODS = {
   chicken: "Fresh skinless chicken breast",
   fish: "Fresh lean white fish (cod, haddock, tilapia or flounder)",
@@ -42,6 +42,12 @@ export const FOODS = {
   water: "Water",
   ice: "Ice",
   formula: "Prescribed formula, mixed as directed",
+  orgain: "Orgain unflavored protein powder",
+};
+
+// Used because the family chose it, but not on the Phase 1 lists, so every recipe with it says why to ask first.
+export const ASK_FIRST = {
+  orgain: "Orgain powder isn't on the Phase 1 food list. Its label lists pea protein, brown rice protein and chia, and Phase 1 leaves out peas and other legumes. Ask the dietitian before using it.",
 };
 
 // Foods to eat every day. `need` is the daily target; `max` is set where the sheet gives a fixed number.
