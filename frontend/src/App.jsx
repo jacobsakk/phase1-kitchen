@@ -64,7 +64,7 @@ export default function App() {
   return (
     <div className="app-shell" data-theme={theme}>
       <header className="app-header">
-        <button className="brand" onClick={() => nav("home")}>Phase 1 Kitchen</button>
+        <button className="brand" onClick={() => nav("home")}>Oliver's Menu</button>
         <nav aria-label="Main">
           <button aria-current={tab === "home" ? "page" : undefined} onClick={() => nav("home")}><House size={16} />Dashboard</button>
           {TABS.map(({ key, label, icon: Icon }) => (
