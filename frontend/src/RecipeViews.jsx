@@ -75,7 +75,7 @@ export function RecipeBody({ recipe }) {
   );
 }
 
-export function RecipeModal({ recipe, onClose, onAdd, onEdit }) {
+export function RecipeModal({ recipe, onClose, onAdd, onEdit, onRemove }) {
   const del = () => {
     if (!window.confirm(`Delete "${recipe.title}"? It also comes off the calendar. This can't be undone.`)) return;
     onClose();
@@ -87,7 +87,8 @@ export function RecipeModal({ recipe, onClose, onAdd, onEdit }) {
       <div className="actions">
         <button className="btn primary" onClick={onAdd}><CalendarPlus size={16} /> Add to calendar</button>
         {recipe.custom && <button className="btn" onClick={onEdit}><Pencil size={15} /> Edit</button>}
-        {recipe.custom && <button className="btn danger" onClick={del}><Trash2 size={15} /> Delete</button>}
+        <button className="btn danger" onClick={onRemove}><Trash2 size={15} /> Remove from menu</button>
+        {recipe.custom && <button className="btn danger" onClick={del}>Delete for good</button>}
       </div>
     </Modal>
   );

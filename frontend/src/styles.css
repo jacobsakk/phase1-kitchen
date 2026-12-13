@@ -132,6 +132,12 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .blurb { color: var(--soft); font-size: 14px; }
 .card em { font-style: normal; font-weight: 600; color: var(--accent); }
 .card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 4px 8px 8px 16px; }
+.card-btns { display: flex; flex-shrink: 0; margin-left: auto; }
+.removed { margin-top: 24px; max-width: 560px; }
+.removed summary { padding: 8px 0; font-weight: 600; cursor: pointer; }
+.removed ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.removed li .btn { flex-shrink: 0; white-space: nowrap; }
+.removed li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .covers { display: flex; flex-wrap: wrap; gap: 2px 12px; padding-bottom: 8px; font-size: 12.5px; color: var(--muted); }
 
 .nutrition { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 13.5px; font-weight: 400; color: var(--soft); }

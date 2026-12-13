@@ -113,7 +113,7 @@ export default function App() {
             <p className="hint">This is a planning tool, not medical advice. The care team's instructions come first.{!canShare && " Meals you add are saved on this device only."}</p>
           </div>
         )}
-        {tab === "menu" && <MenuPage own={own} onAdd={add} />}
+        {tab === "menu" && <MenuPage own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
         {tab === "map" && <MapPage calls={data.calls} onAdd={add} />}
         {tab === "calendar" && <CalendarPage entries={entries} recipeOf={recipeOf} onDay={setDay} />}
       </main>

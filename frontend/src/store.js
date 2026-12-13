@@ -49,6 +49,13 @@ export function deleteRecipe(id) {
   remove("recipes", id);
 }
 
+// Taking a recipe off the menu only hides it, so it can be put back and days already planned keep it. One small record
+// each, in the calls list because that already syncs; no restaurant's id starts this way.
+const offMenuId = (id) => `off-menu-${id}`;
+export const isOffMenu = (calls, id) => !!calls[offMenuId(id)];
+export const takeOffMenu = (id) => save("calls", { id: offMenuId(id), at: Date.now() });
+export const putBackOnMenu = (id) => remove("calls", offMenuId(id));
+
 export const clearError = () => set({ error: "" });
 
 // Two tabs on the same device stay in step.

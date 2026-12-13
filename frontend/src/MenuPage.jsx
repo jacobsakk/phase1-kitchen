@@ -1,17 +1,25 @@
 import { useState } from "react";
-import { CalendarPlus, Clock, Plus, Search } from "lucide-react";
+import { CalendarPlus, Clock, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { FOODS } from "./data/foods.js";
 import { RECIPES, SECTIONS } from "./data/recipes.js";
 import { askFirst, countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
+import { isOffMenu, putBackOnMenu, takeOffMenu } from "./store.js";
 
 const words = (r) => `${r.title} ${r.blurb} ${r.ingredients.map((i) => (r.custom ? i : FOODS[i[1]])).join(" ")}`.toLowerCase();
 
-export default function MenuPage({ own, onAdd }) {
+export default function MenuPage({ own, calls, onAdd, onToast }) {
   const [section, setSection] = useState("meals");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null);
-  const all = [...own, ...RECIPES];
+  const every = [...own, ...RECIPES];
+  const all = every.filter((r) => !isOffMenu(calls, r.id));
+  const removed = every.filter((r) => r.section === section && isOffMenu(calls, r.id));
+  const takeOff = (r) => {
+    setOpen(null);
+    takeOffMenu(r.id);
+    onToast(`${r.title} removed. You can put it back at the bottom of this page.`);
+  };
   const list = all.filter((r) => r.section === section && words(r).includes(q.trim().toLowerCase()));
   const now = SECTIONS.find((s) => s.key === section);
   const current = open && all.find((r) => r.id === open);
@@ -32,7 +40,8 @@ export default function MenuPage({ own, onAdd }) {
           </button>
         ))}
       </div>
-      {list.length === 0 && <p className="empty">No {now.label.toLowerCase()} match "{q}". Try one ingredient, or add your own {now.one.toLowerCase()}.</p>}
+      {list.length === 0 && !q.trim() && <p className="empty">No {now.label.toLowerCase()} on the menu. Put one back below, or add your own.</p>}
+      {list.length === 0 && q.trim() && <p className="empty">No {now.label.toLowerCase()} match "{q}". Try one ingredient, or add your own {now.one.toLowerCase()}.</p>}
       <div className="cards">
         {list.map((r) => (
           <article key={r.id} className="card">
@@ -44,16 +53,29 @@ export default function MenuPage({ own, onAdd }) {
             </button>
             <div className="card-foot">
               <span className="covers">{countText(r.counts).filter((c) => c.daily).map((c) => <span key={c.key}>{c.text}</span>)}</span>
-              <button className="icon-btn accent" onClick={() => onAdd(r, "recipe")} aria-label={`Add ${r.title} to calendar`} title="Add to calendar"><CalendarPlus size={18} /></button>
+              <span className="card-btns">
+                <button className="icon-btn" onClick={() => takeOff(r)} aria-label={`Remove ${r.title} from menu`} title="Remove from menu"><Trash2 size={17} /></button>
+                <button className="icon-btn accent" onClick={() => onAdd(r, "recipe")} aria-label={`Add ${r.title} to calendar`} title="Add to calendar"><CalendarPlus size={18} /></button>
+              </span>
             </div>
           </article>
         ))}
       </div>
+      {removed.length > 0 && (
+        <details className="removed">
+          <summary>Removed {now.label.toLowerCase()} ({removed.length})</summary>
+          <p className="hint">These are off the menu for everyone on this calendar. Days they were already planned on keep them.</p>
+          <ul>
+            {removed.map((r) => <li key={r.id}><span>{r.title}</span><button className="btn" onClick={() => putBackOnMenu(r.id)} aria-label={`Put ${r.title} back`}><Undo2 size={15} /> Put back</button></li>)}
+          </ul>
+        </details>
+      )}
       {current && !form && (
         <RecipeModal
           recipe={current}
           onClose={() => setOpen(null)}
           onAdd={() => { setOpen(null); onAdd(current, "recipe"); }}
+          onRemove={() => takeOff(current)}
           onEdit={() => setForm({ recipe: current })}
         />
       )}
