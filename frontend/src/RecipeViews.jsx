@@ -1,0 +1,161 @@
+import { useState } from "react";
+import { CalendarPlus, Clock, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { DAILY, FOODS, LIMITS } from "./data/foods.js";
+import { SECTIONS } from "./data/recipes.js";
+import { DayPicker, Modal } from "./ui.jsx";
+import { offPlan, SLOTS } from "./tally.js";
+import { deleteRecipe, newId, save } from "./store.js";
+
+const TRACKED = [...DAILY, ...LIMITS];
+const frac = (n) => ({ 0.5: "1/2", 0.33: "1/3", 1.5: "1 1/2" })[n] || n;
+
+// What one serving uses of the foods with a daily amount, as text.
+export const countText = (counts = {}) =>
+  TRACKED.filter((f) => counts[f.key]).map((f) => ({
+    key: f.key,
+    daily: DAILY.includes(f),
+    text: `${frac(counts[f.key])}${f.unit ? ` ${f.unit}` : ""} ${(counts[f.key] <= 1 ? f.label.replace(/(oe)?s$/, (m) => (m === "oes" ? "o" : "")) : f.label).toLowerCase()}`,
+  }));
+
+function OffPlanNote({ hits }) {
+  if (!hits.length) return null;
+  return (
+    <p className="warn">
+      <TriangleAlert size={16} />
+      <span>May not fit Phase 1: {[...new Set(hits.map((h) => h.word))].join(", ")}. Check the food list or ask the dietitian.</span>
+    </p>
+  );
+}
+
+// The body of a recipe, the same in the menu and on the calendar.
+export function RecipeBody({ recipe }) {
+  const counts = countText(recipe.counts);
+  return (
+    <>
+      {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
+      <p className="meta">{recipe.time ? <><Clock size={14} /> {recipe.time} min</> : null}<span>1 serving</span>{recipe.custom && <span>Your recipe</span>}</p>
+      {recipe.custom && <OffPlanNote hits={offPlan(recipe.ingredients)} />}
+      <div className="recipe-cols">
+        <section>
+          <h3>Ingredients</h3>
+          <ul className="ingredients">
+            {recipe.ingredients.map((i, n) => (recipe.custom ? <li key={n}>{i}</li> : <li key={n}><b>{i[0]}</b> {FOODS[i[1]]}{i[2] ? `, ${i[2]}` : ""}</li>))}
+          </ul>
+        </section>
+        <section>
+          <h3>Instructions</h3>
+          <ol className="steps">{recipe.steps.map((s, n) => <li key={n}>{s}</li>)}</ol>
+          {recipe.tip && <p className="tip">{recipe.tip}</p>}
+        </section>
+      </div>
+      {counts.length > 0 && <p className="counts-line"><b>Counts toward the day:</b> {counts.map((c) => c.text).join(", ")}</p>}
+    </>
+  );
+}
+
+export function RecipeModal({ recipe, onClose, onAdd, onEdit }) {
+  const del = () => {
+    if (!window.confirm(`Delete "${recipe.title}"? It also comes off the calendar. This can't be undone.`)) return;
+    onClose();
+    deleteRecipe(recipe.id);
+  };
+  return (
+    <Modal title={recipe.title} onClose={onClose} wide>
+      <RecipeBody recipe={recipe} />
+      <div className="actions">
+        <button className="btn primary" onClick={onAdd}><CalendarPlus size={16} /> Add to calendar</button>
+        {recipe.custom && <button className="btn" onClick={onEdit}><Pencil size={15} /> Edit</button>}
+        {recipe.custom && <button className="btn danger" onClick={del}><Trash2 size={15} /> Delete</button>}
+      </div>
+    </Modal>
+  );
+}
+
+const slotFor = (item) => {
+  if (item.section === "snacks") return "Snack";
+  if (item.section === "smoothies") return "Smoothie";
+  return /omelet|pancake|porridge/i.test(item.title || "") ? "Breakfast" : "Dinner";
+};
+
+// Put a recipe or a restaurant on one or more days.
+export function AddModal({ item, type, day, onClose, onAdded }) {
+  const [days, setDays] = useState(day ? [day] : []);
+  const [slot, setSlot] = useState(slotFor(item));
+  const toggle = (d) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
+  const title = item.title || item.name;
+  const add = () => {
+    days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, title, at: Date.now() }));
+    onAdded(days, title);
+  };
+  return (
+    <Modal title={`Add ${title}`} onClose={onClose}>
+      <fieldset className="chips">
+        <legend>Which meal?</legend>
+        {SLOTS.map((s) => (
+          <label key={s} className={`chip${slot === s ? " on" : ""}`}><input type="radio" name="slot" checked={slot === s} onChange={() => setSlot(s)} />{s}</label>
+        ))}
+      </fieldset>
+      <p className="label">Which days? Pick as many as you like.</p>
+      <DayPicker picked={days} onToggle={toggle} />
+      <div className="actions">
+        <button className="btn primary" disabled={!days.length} onClick={add}>
+          {days.length > 1 ? `Add to ${days.length} days` : days.length ? "Add to calendar" : "Pick a day"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// One item per line; bullets and "1." numbering that came along with a paste are dropped.
+const lines = (t) => t.split("\n").map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+
+// Write your own recipe, or change one you wrote.
+export function RecipeForm({ recipe, section, onClose, onSaved }) {
+  const [f, setF] = useState(() =>
+    recipe
+      ? { ...recipe, time: recipe.time || "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
+      : { title: "", section, time: "", blurb: "", ingredients: "", steps: "", counts: {} },
+  );
+  const put = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const submit = (e) => {
+    e.preventDefault();
+    const counts = Object.fromEntries(Object.entries(f.counts).map(([k, v]) => [k, Number(v)]).filter(([, v]) => v > 0));
+    const out = {
+      id: recipe?.id || `own-${newId()}`, custom: true, title: f.title.trim(), section: f.section, time: Number(f.time) || 0,
+      blurb: f.blurb.trim(), ingredients: lines(f.ingredients), steps: lines(f.steps), counts,
+    };
+    if (!out.title || !out.ingredients.length || !out.steps.length) return;
+    save("recipes", out);
+    onSaved(out);
+  };
+  return (
+    <Modal title={recipe ? "Edit your recipe" : "Add your own recipe"} onClose={onClose} wide>
+      <form onSubmit={submit} className="form">
+        <label>Name<input required pattern=".*\S.*" maxLength={80} value={f.title} onChange={put("title")} /></label>
+        <div className="row">
+          <label>Section<select value={f.section} onChange={put("section")}>{SECTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+          <label>Minutes (optional)<input type="number" min="0" max="999" value={f.time} onChange={put("time")} /></label>
+        </div>
+        <label>Short description (optional)<input maxLength={140} value={f.blurb} onChange={put("blurb")} /></label>
+        <label>Ingredients, one per line<textarea required rows={6} maxLength={3000} value={f.ingredients} onChange={put("ingredients")} placeholder={"6 oz chicken breast\n1 cup cooked white rice"} /></label>
+        <OffPlanNote hits={offPlan(lines(f.ingredients))} />
+        <label>Instructions, one step per line<textarea required rows={6} maxLength={6000} value={f.steps} onChange={put("steps")} /></label>
+        <details>
+          <summary>Daily amounts in one serving (optional)</summary>
+          <p className="hint">Fill these in so the calendar can count this recipe toward the day.</p>
+          <div className="count-grid">
+            {TRACKED.map((t) => (
+              <label key={t.key}>{t.label}{t.unit ? ` (${t.unit})` : ""}
+                <input type="number" min="0" step="any" value={f.counts[t.key] ?? ""} onChange={(e) => setF({ ...f, counts: { ...f.counts, [t.key]: e.target.value } })} />
+              </label>
+            ))}
+          </div>
+        </details>
+        <div className="actions">
+          <button className="btn primary" type="submit">Save recipe</button>
+          <button className="btn" type="button" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

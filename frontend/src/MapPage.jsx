@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { CalendarPlus, ExternalLink, Navigation, Phone } from "lucide-react";
+import { CENTER, CHECKED, RESTAURANTS, TIERS } from "./data/restaurants.js";
+import { save } from "./store.js";
+
+const CALL = { yes: "Can do it", no: "Can't do it" };
+
+// What to know about a place, the same on the map and on the calendar.
+export function RestaurantBody({ place, call }) {
+  return (
+    <>
+      <p className="meta">{place.kind}, {place.address}</p>
+      <div className="links">
+        <a className="btn" href={`tel:+1${place.phone.replace(/\D/g, "")}`}><Phone size={15} /> {place.phone}</a>
+        <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${place.name}, ${place.address}`)}`} target="_blank" rel="noreferrer"><Navigation size={15} /> Directions</a>
+        <a className="btn" href={place.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Website</a>
+      </div>
+      <h3>On its menu or website</h3>
+      <ul>{place.shows.map((s) => <li key={s}>{s}</li>)}</ul>
+      <h3>What to ask for</h3>
+      <ul>{place.ask.map((s) => <li key={s}>{s}</li>)}</ul>
+      <p className="tip"><b>Watch for:</b> {place.watch}</p>
+      <fieldset className="chips">
+        <legend>Did you call? Save what they said.</legend>
+        {Object.entries(CALL).map(([k, label]) => (
+          <label key={k} className={`chip${call?.answer === k ? " on" : ""}`}>
+            <input type="radio" name={`call-${place.id}`} checked={call?.answer === k} onChange={() => save("calls", { id: place.id, answer: k, at: Date.now() })} />{label}
+          </label>
+        ))}
+      </fieldset>
+      {call && <p className="hint">Saved {new Date(call.at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. Check again if the menu or kitchen changes.</p>}
+    </>
+  );
+}
+
+export default function MapPage({ calls, onAdd }) {
+  const el = useRef(null);
+  const map = useRef(null);
+  const pins = useRef({});
+  const [sel, setSel] = useState(null);
+  const [tileError, setTileError] = useState(false);
+
+  useEffect(() => {
+    const m = L.map(el.current, { scrollWheelZoom: false }).setView(CENTER, 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).on("tileerror", () => setTileError(true)).on("tileload", () => setTileError(false)).addTo(m);
+    m.fitBounds(RESTAURANTS.map((r) => r.pos), { padding: [34, 34] });
+    RESTAURANTS.forEach((r, i) => {
+      const icon = L.divIcon({ className: "pin-wrap", html: `<span class="pin ${r.tier}">${i + 1}</span>`, iconSize: [30, 30] });
+      pins.current[r.id] = L.marker(r.pos, { title: r.name, icon }).addTo(m).on("click", () => setSel(r.id));
+    });
+    map.current = m;
+    return () => m.remove();
+  }, []);
+
+  useEffect(() => {
+    for (const [id, p] of Object.entries(pins.current)) {
+      p.getElement()?.firstChild.classList.toggle("on", id === sel);
+      p.setZIndexOffset(id === sel ? 1000 : 0);
+    }
+    const r = RESTAURANTS.find((x) => x.id === sel);
+    if (!r) return;
+    map.current.panTo(r.pos);
+    document.getElementById(`place-${sel}`)?.scrollIntoView({ block: "nearest" });
+  }, [sel]);
+
+  return (
+    <div className="page">
+      <div className="page-head"><h1>Map</h1></div>
+      <p className="warn">
+        <span><b>None of these is confirmed yet.</b> No menu we read ({CHECKED}) shows a full Phase 1 meal, and we haven't called anyone. Phone first, ask about oil, marinade and butter, and check with the dietitian before eating out in Phase 1.</span>
+      </p>
+      <div className="map-layout">
+        <div className="map-box">
+          <div ref={el} className="map" role="region" aria-label="Map of restaurants" />
+          {tileError && <p className="hint">The map background isn't loading. The list still works.</p>}
+        </div>
+        <div className="places">
+          {Object.entries(TIERS).map(([tier, t]) => (
+            <section key={tier}>
+              <h2 className="tier"><i className={`dot ${tier}`} />{t.label}</h2>
+              <p className="hint">{t.text}</p>
+              {RESTAURANTS.map((r, i) => r.tier === tier && (
+                <article key={r.id} id={`place-${r.id}`} className={`place${sel === r.id ? " on" : ""}`}>
+                  <button className="place-open" aria-expanded={sel === r.id} onClick={() => setSel(sel === r.id ? null : r.id)}>
+                    <span className={`pin ${r.tier}`}>{i + 1}</span>
+                    <span><b>{r.name}</b><small>{r.kind}</small></span>
+                    <small className={`call ${calls[r.id]?.answer || ""}`}>{CALL[calls[r.id]?.answer] || "Not called"}</small>
+                  </button>
+                  {sel === r.id && (
+                    <div className="place-body">
+                      <RestaurantBody place={r} call={calls[r.id]} />
+                      <div className="actions"><button className="btn primary" onClick={() => onAdd(r, "restaurant")}><CalendarPlus size={16} /> Add to calendar</button></div>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
