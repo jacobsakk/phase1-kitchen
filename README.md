@@ -24,13 +24,8 @@ From `frontend`, run `npm run deploy`. It needs the GitHub command-line tool, si
 - `frontend/src/data/restaurants.js`: the map
 - `frontend/src/tally.js`: daily totals and warnings
 
-## Share one calendar across devices
+## The shared calendar
 
-Without this, each device keeps its own calendar.
+Calendar entries, your own recipes and restaurant call notes sync through Firestore. The "Family link" button at the top copies a link with a long random code. Anyone with that link can see and change the calendar, so only send it to family and never post it.
 
-1. At console.firebase.google.com, create a project. Analytics isn't needed.
-2. Open Firestore Database and create a database in production mode.
-3. On its Rules tab, paste in `firestore.rules` and publish.
-4. In Project settings, add a web app and copy its `firebaseConfig` values into `frontend/src/firebaseConfig.js`.
-
-After that a "Family link" button appears at the top. Anyone with that link can see and change the calendar, so only send it to family and never post it.
+The project is set in `frontend/src/firebaseConfig.js`. The access rules are in `firestore.rules`; after changing them, paste them into the Rules tab in the Firebase console and publish.
