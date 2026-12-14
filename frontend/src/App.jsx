@@ -118,7 +118,7 @@ export default function App() {
         {tab === "menu" && <MenuPage key={showStage} stage={showStage} own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
         {tab === "map" && <MapPage stage={showStage} onAdd={add} />}
         {tab === "grocery" && <GroceryPage calls={data.calls} entries={entries} recipeOf={recipeOf} today={today} onToast={setToast} />}
-        {tab === "rankings" && <RankingsPage calls={data.calls} entries={entries} recipeOf={recipeOf} today={today} onAdd={add} />}
+        {tab === "rankings" && <RankingsPage calls={data.calls} entries={entries} recipeOf={recipeOf} onAdd={add} />}
         {tab === "calendar" && <CalendarPage calls={data.calls} entries={entries} recipeOf={recipeOf} onDay={setDay} />}
       </main>
 

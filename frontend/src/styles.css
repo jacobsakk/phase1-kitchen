@@ -284,6 +284,12 @@ button.chip.on { background: var(--accent-bg); }
 .day-row > :first-child { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 4px; border: 0; background: none; text-align: left; font-weight: 600; }
 .day-row > :first-child:hover { color: var(--accent); }
 .day-row button > span { flex: 1; }
+.ate { flex-shrink: 0; padding: 7px 11px; }
+.ate.on { background: var(--accent-bg); border-color: var(--ok); color: var(--ok); }
+.eaten-sum { display: flex; gap: 8px; margin: 10px 0; }
+.eaten-sum svg { flex-shrink: 0; margin-top: 3px; color: var(--ok); }
+.ev.eaten::before { content: "✓ "; font-weight: 700; color: var(--ok); }
+.ate-mark { font-weight: 700; color: var(--ok); }
 
 /* ------------------------------------------------------------------ phones */
 /* Six tabs need their own row on anything narrower than a wide window. */
@@ -312,6 +318,8 @@ button.chip.on { background: var(--accent-bg); }
   .cell .ev { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--accent); font-size: 0; }
   .cell .ev.snack, .cell .ev.smoothie { background: var(--muted); }
   .cell .ev.eat-out { background: var(--warn); }
+  .cell .ev.eaten { width: auto; height: 8px; border-radius: 0; background: none; line-height: 8px; overflow: visible; }
+  .cell .ev.eaten::before { content: "✓"; font-size: 13px; }
   .more { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

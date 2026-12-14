@@ -44,12 +44,18 @@ export function tallyDay(entries, date, recipeOf, stage = 1) {
   let uncounted = 0;
   // kcal and protein leave out formula, which is counted in servings; noNumbers is how many planned meals have a number missing.
   const nutrition = { kcal: 0, protein: 0, noNumbers: 0, formula: 0 };
+  // The same sums for only the meals confirmed as eaten.
+  const eaten = { kcal: 0, protein: 0, formula: 0, count: 0 };
   for (const e of day) {
     const counts = countsOf(e, recipeOf);
     const n = entryNutrition(e, recipeOf);
     nutrition.kcal += n?.kcal ?? 0;
     nutrition.protein += n?.protein ?? 0;
     nutrition.formula += n?.formula ?? 0;
+    if (e.eaten) {
+      eaten.count += 1;
+      for (const k of ["kcal", "protein", "formula"]) eaten[k] += n?.[k] ?? 0;
+    }
     if (n?.kcal == null || n?.protein == null) nutrition.noNumbers += 1;
     if (!counts) { uncounted += 1; continue; }
     for (const [k, v] of Object.entries(counts)) {
@@ -89,7 +95,7 @@ export function tallyDay(entries, date, recipeOf, stage = 1) {
     return { ...f, have, swapped, done: swapped || have >= f.need };
   });
   const freeMeals = stage === 3 && (d.getDay() === 0 || d.getDay() === 6);
-  return { stage, freeMeals, daily, warnings, uncounted, nutrition, count: day.length };
+  return { stage, freeMeals, daily, warnings, uncounted, nutrition, eaten, count: day.length };
 }
 
 // Words that mean an ingredient someone typed is probably off the stage 1 list, then the ones later stages allow.

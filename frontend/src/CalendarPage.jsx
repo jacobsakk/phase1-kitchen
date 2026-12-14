@@ -46,10 +46,11 @@ function GoalForm({ goal, onDone }) {
 const n0 = (n) => Math.round(n).toLocaleString("en-US");
 
 // The day's calories and protein against the goal. Formula counts once its smoothie is planned.
-function Goal({ goal, planned }) {
+function Goal({ goal, planned, eaten, count }) {
   const [editing, setEditing] = useState(false);
   if (editing) return <section className="totals"><h3>Daily goal</h3><GoalForm goal={goal.base} onDone={() => setEditing(false)} /></section>;
   const p = progress(goal, planned);
+  const had = progress(goal, eaten);
   const left = [p.kcalLeft > 0 && `${n0(p.kcalLeft)} calories`, p.proteinLeft > 0 && `${n0(p.proteinLeft)} g protein`].filter(Boolean).join(" and ");
   const rows = [["Calories", p.kcal, p.formulaKcal, planned.kcal, goal.kcal, ""], ["Protein", p.protein, p.formulaProtein, planned.protein, goal.protein, " g"]];
   return (
@@ -66,6 +67,7 @@ function Goal({ goal, planned }) {
           <small>{n0(formula)}{unit} from formula + {n0(food)}{unit} from food</small>
         </div>
       ))}
+      {eaten.count > 0 && <p className="eaten-sum"><Check size={16} /> <span><b>Eaten: {eaten.count} of {count} planned.</b> {n0(had.kcal)} calories and {n0(had.protein)} g protein so far.</span></p>}
       <p className="hint">{goal.formulaKcal > 0 ? `Formula smoothies planned: ${n0(p.formulaKcal)} of ${n0(goal.formulaKcal)} formula calories.` : "Formula is optional in stage 3."}</p>
       {planned.noNumbers > 0 && <p className="hint">{planned.noNumbers === 1 ? "1 planned meal is" : `${planned.noNumbers} planned meals are`} missing a number, so the real total is higher.</p>}
     </section>
@@ -78,7 +80,7 @@ export function DayTally({ tally, goal }) {
     <div className="tally">
       <p className="stage-tag">Stage {tally.stage}</p>
       {tally.freeMeals && <p className="tip">Weekend: up to 2 home-cooked meals today can include other foods.</p>}
-      <Goal goal={goal} planned={tally.nutrition} />
+      <Goal goal={goal} planned={tally.nutrition} eaten={tally.eaten} count={tally.count} />
       <h3>Every-day foods</h3>
       <ul>
         {tally.daily.map((d) => (
@@ -95,6 +97,16 @@ export function DayTally({ tally, goal }) {
   );
 }
 
+// Confirms a meal was eaten; tapping again takes that back. Days still to come don't have it.
+function Ate({ entry, title }) {
+  if (entry.date > iso(new Date())) return null;
+  const flip = () => {
+    const { eaten, ...rest } = entry;
+    save("entries", eaten ? rest : { ...rest, eaten: true });
+  };
+  return <button type="button" className={`btn ate${entry.eaten ? " on" : ""}`} aria-pressed={!!entry.eaten} aria-label={`Ate ${title}`} onClick={flip}>{entry.eaten ? <><Check size={15} /> Eaten</> : "Ate it"}</button>;
+}
+
 export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
   const [openId, setOpenId] = useState(null);
   const list = entries.filter((e) => e.date === date).sort(bySlot);
@@ -106,6 +118,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
     return (
       <Modal key="meal" title={entryTitle(entry, recipeOf)} onClose={onClose} wide>
         <button className="btn back" onClick={() => setOpenId(null)}><ArrowLeft size={15} /> {day}</button>
+        <div className="rate"><Ate entry={entry} title={entryTitle(entry, recipeOf)} /></div>
         {item && ratingId(entry) && <div className="rate"><b>How was it?</b><Stars entry={entry} title={entryTitle(entry, recipeOf)} /></div>}
         {!item && <p>This one is no longer on the site.</p>}
         {item && (entry.type === "recipe" ? <RecipeBody recipe={item} /> : <>
@@ -132,6 +145,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
                   <button onClick={() => setOpenId(e.id)}>
                     {e.type === "recipe" ? <Utensils size={15} /> : <MapPin size={15} />}<span>{entryTitle(e, recipeOf)}{entryNutrition(e, recipeOf) && <Nutrition numbers={entryNutrition(e, recipeOf)} />}{calls[ratingId(e)] && <small className="rated"><Star size={13} /> {calls[ratingId(e)].stars} of 5</small>}</span><ChevronRight size={16} />
                   </button>
+                  <Ate entry={e} title={entryTitle(e, recipeOf)} />
                   <button className="icon-btn" aria-label={`Remove ${entryTitle(e, recipeOf)}`} onClick={() => remove("entries", e.id)}><Trash2 size={15} /></button>
                 </div>
               ))}
@@ -175,17 +189,17 @@ export default function CalendarPage({ calls, entries, recipeOf, onDay }) {
               key={key}
               className={`cell${d.getMonth() !== month.getMonth() ? " out" : ""}${key === today ? " today" : ""}`}
               onClick={() => onDay(key)}
-              aria-label={`${longDate(d)}, ${list.length} planned${begins ? `, stage ${begins} starts` : ""}${over ? ", check the amounts" : ""}`}
+              aria-label={`${longDate(d)}, ${list.length} planned${t.eaten.count ? `, ${t.eaten.count} eaten` : ""}${begins ? `, stage ${begins} starts` : ""}${over ? ", check the amounts" : ""}`}
             >
               <span className="num">{d.getDate()}{over ? <TriangleAlert size={14} className="w" /> : t.daily.every((x) => x.done) && <Check size={14} className="ok" />}</span>
               {begins && <span className="begins">Stage {begins} starts</span>}
-              {list.slice(0, 4).map((e) => <span key={e.id} className={`ev ${e.type === "restaurant" ? "eat-out" : e.slot.toLowerCase()}`}>{entryTitle(e, recipeOf)}</span>)}
+              {list.slice(0, 4).map((e) => <span key={e.id} className={`ev ${e.type === "restaurant" ? "eat-out" : e.slot.toLowerCase()}${e.eaten ? " eaten" : ""}`}>{entryTitle(e, recipeOf)}</span>)}
               {list.length > 4 && <span className="more">+{list.length - 4} more</span>}
             </button>
           );
         })}
       </div>
-      <p className="hint legend"><span><Check size={14} className="ok" /> Every-day foods all planned</span><span><TriangleAlert size={14} className="w" /> Check the amounts</span></p>
+      <p className="hint legend"><span><Check size={14} className="ok" /> by the date: every-day foods all planned</span><span><span className="ate-mark">✓</span> by a meal: eaten</span><span><TriangleAlert size={14} className="w" /> Check the amounts</span></p>
     </div>
   );
 }

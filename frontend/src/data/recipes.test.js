@@ -179,11 +179,13 @@ test("ratings are one per meal, ranked best first, and ask about meals already e
   const list = [out, { ...out, id: "b", date: "2026-12-15" }, e("c", "boiled-eggs", "Snack"), e("d", "shakshuka", "Dinner", "2026-12-30"), { ...out, id: "x", meal: undefined }];
   assert.equal(ratingId(list[0]), ratingId(list[1]));
   assert.equal(ratingId(list[4]), null);
-  const first = rankings({}, list, byId, "2026-12-16");
+  assert.deepEqual(rankings({}, list, byId).toRate, []);
+  for (const x of list) if (x.id !== "d") x.eaten = true;
+  const first = rankings({}, list, byId);
   assert.deepEqual(first.toRate.map((x) => x.id), ["b", "c"]);
   const calls = {};
   for (const r of [ratingOf(out, 4, 1), ratingOf(list[2], 5, 2), ratingOf({ type: "recipe", refId: "gone", title: "x" }, 5, 3)]) calls[r.id] = r;
-  const then = rankings({ ...calls, "daily-goal": { id: "daily-goal" } }, list, byId, "2026-12-16");
+  const then = rankings({ ...calls, "daily-goal": { id: "daily-goal" } }, list, byId);
   assert.deepEqual(then.ranked.map((x) => [x.refId, x.times]), [["boiled-eggs", 1], ["mezeh", 2]]);
   assert.deepEqual(then.toRate, []);
   const full = ratingOf({ ...out, stage: 2, place: {} }, 3, 1);
@@ -220,6 +222,17 @@ test("every stage has breakfasts, lunches and dinners, and a family recipe keeps
   assert.deepEqual(MEALS.map((m) => meals.filter((x) => mealOf(x) === m).length), [8, 12, 13]);
   assert.equal(mealOf({ id: "own-1", title: "Pancakes", meal: "Dinner" }), "Dinner");
   assert.equal(mealOf({ id: "own-1", title: "Pancakes" }), "Breakfast");
+});
+
+test("a confirmed meal counts as eaten, leaves the plan alone, and needs no shopping", () => {
+  const plan = [{ ...e("1", "chicken-fried-rice", "Dinner"), eaten: true }, e("2", "boiled-eggs", "Snack")];
+  const t = tallyDay(plan, "2026-12-14", byId);
+  const without = tallyDay(plan.map(({ eaten, ...x }) => x), "2026-12-14", byId);
+  assert.equal(t.eaten.count, 1);
+  assert.equal(without.eaten.count, 0);
+  assert.ok(t.eaten.kcal > 0 && t.eaten.kcal < t.nutrition.kcal);
+  assert.deepEqual(t.nutrition, without.nutrition);
+  assert.deepEqual(groceryList(plan, byId, "2026-12-14", 1).cooking, 1);
 });
 
 test("month grid starts on Sunday and covers the month", () => {

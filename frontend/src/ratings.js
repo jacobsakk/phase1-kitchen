@@ -18,14 +18,15 @@ export function ratingOf(e, stars, at) {
   return { ...base, ...more };
 }
 
-// `ranked` is every rated meal, best first, then by how often he's had it. `toRate` is what he's had up to today with no rating yet.
-export function rankings(calls, entries, recipeOf, today) {
+// `ranked` is every rated meal, best first, then by how often he's had it. `toRate` is what he's eaten with no rating yet.
+// Only meals confirmed as eaten on the calendar count.
+export function rankings(calls, entries, recipeOf) {
   const exists = (x) => x.type !== "recipe" || recipeOf(x.refId);
   const times = {};
   const toRate = {};
   for (const e of entries) {
     const id = ratingId(e);
-    if (!id || e.date > today || !exists(e)) continue;
+    if (!id || !e.eaten || !exists(e)) continue;
     times[id] = (times[id] || 0) + 1;
     if (!calls[id] && (!toRate[id] || e.date > toRate[id].date)) toRate[id] = e;
   }

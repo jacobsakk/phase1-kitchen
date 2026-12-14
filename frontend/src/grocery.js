@@ -75,7 +75,8 @@ export function groceryList(entries, recipeOf, from, days) {
   let cooking = 0;
   let eatingOut = 0;
   for (const e of entries) {
-    if (e.date < from || e.date > to) continue;
+    // A meal he's already eaten needs no shopping.
+    if (e.date < from || e.date > to || e.eaten) continue;
     if (e.type !== "recipe") {
       eatingOut += 1;
       if (OWN_CHICKEN.has(e.meal)) put("chicken", 170, e.title);

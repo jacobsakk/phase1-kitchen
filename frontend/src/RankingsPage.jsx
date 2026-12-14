@@ -7,8 +7,8 @@ import Stars from "./Stars.jsx";
 import { entryNutrition, fromIso } from "./tally.js";
 import { longDate } from "./ui.jsx";
 
-export default function RankingsPage({ calls, entries, recipeOf, today, onAdd }) {
-  const { ranked, toRate } = rankings(calls, entries, recipeOf, today);
+export default function RankingsPage({ calls, entries, recipeOf, onAdd }) {
+  const { ranked, toRate } = rankings(calls, entries, recipeOf);
   const again = (r) => (r.type === "recipe" ? onAdd(recipeOf(r.refId), "recipe") : onAdd(placeOf(r), "restaurant", undefined, r));
   const groups = [["Favorites", ranked.filter((r) => r.stars >= 4)], ["Other rated meals", ranked.filter((r) => r.stars < 4)]];
   return (
@@ -17,7 +17,7 @@ export default function RankingsPage({ calls, entries, recipeOf, today, onAdd })
       {toRate.length > 0 && (
         <section className="rank-box">
           <h2>How was it?</h2>
-          <p className="hint">Meals he's had that don't have stars yet.</p>
+          <p className="hint">Meals he's eaten that don't have stars yet.</p>
           <ul className="ranks">
             {toRate.slice(0, 6).map((e) => (
               <li key={e.id}>
@@ -29,7 +29,7 @@ export default function RankingsPage({ calls, entries, recipeOf, today, onAdd })
           {toRate.length > 6 && <p className="hint">{toRate.length - 6} more will show as you rate these.</p>}
         </section>
       )}
-      {ranked.length === 0 && <p className="empty">No ratings yet. After a meal, open it on the calendar and tap the stars. Meals on the calendar up to today also show up here to rate.</p>}
+      {ranked.length === 0 && <p className="empty">No ratings yet. After a meal, open that day on the calendar and tap "Ate it". The meal then shows up here to rate.</p>}
       {groups.map(([label, list]) => list.length > 0 && (
         <section key={label}>
           <h2 className="rank-head">{label}</h2>
