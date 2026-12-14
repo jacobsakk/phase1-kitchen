@@ -14,6 +14,7 @@ export const SECTIONS = [
   { key: "meals", label: "Meals", one: "Meal" },
   { key: "smoothies", label: "Smoothies", one: "Smoothie" },
   { key: "snacks", label: "Snacks", one: "Snack" },
+  { key: "foods", label: "Foods", one: "Food" },
 ];
 
 export const MEALS = ["Breakfast", "Lunch", "Dinner"];
@@ -141,7 +142,32 @@ const FIRST = [
     [["5", "strawberry", "quartered"], ["1 slice", "melon", "cubed"], ["1/2 tbsp", "honey"], ["1 tsp", "lemon"], ["3 leaves", "mint", "sliced"]], ["Stir the honey and lemon together.", "Toss with the fruit and mint."]),
 ];
 
+// Single foods from the stage 1 list, one portion each, so they can go on the calendar on their own.
+const f = (id, title, blurb, counts, ingredients, steps, tip) => r(`food-${id}`, "foods", title, 0, blurb, counts, ingredients, steps, tip);
+const SINGLE = [
+  f("chicken", "Chicken Breast", "Plain cooked chicken breast. One of these covers the day's chicken.", { chicken: 170 },
+    [[CH, "chicken"], ["1 tsp", "oliveOil"], ...SP], ["Season with salt and pepper.", `Cook in the oil over medium heat, 5-6 minutes a side, or poach it in simmering water for 12-15 minutes. ${COOKED}`]),
+  f("egg", "Egg", "One egg, cooked how you like it.", { egg: 1 },
+    [["1", "egg"], ["pinch", "salt"]], ["Boil for 11 minutes, or scramble in a nonstick pan until fully set.", "Season with salt."]),
+  f("potato", "Potato", "One peeled potato, cooked and cooled.", { potato: 1 },
+    [["1 medium", "potato", "peeled"], ["pinch", "salt"]], ["Boil in salted water for 15-20 minutes, until tender. Drain.", "Cool, then refrigerate until cold all the way through. Eat it cold or gently warmed."],
+    "The two daily potatoes go at separate meals."),
+  f("rice", "White Rice", "About a cup of plain cooked white rice.", {},
+    [["1/3 cup dry", "rice"], ["2/3 cup", "water"], ["pinch", "salt"]], ["Bring the water and salt to a boil. Add the rice, cover and cook on low for 15 minutes.", "Rest 5 minutes covered, then fluff."],
+    "Refrigerate leftovers within an hour of cooking."),
+  f("apple", "Apple", "One peeled apple, raw or baked.", { apple: 1 }, [["1", "apple", "peeled"]], ["Peel, core and slice."]),
+  f("banana", "Banana", "One banana.", { banana: 1 }, [["1", "banana"]], ["Peel and eat."]),
+  f("strawberry", "Strawberries", "Five strawberries, the day's limit.", { strawberry: 5 }, [["5", "strawberry"]], ["Rinse and hull."]),
+  f("melon", "Melon", "One slice of cantaloupe or honeydew.", { melon: 1 }, [["1 slice", "melon"]], ["Remove the rind and seeds, then cube."]),
+  f("avocado", "Avocado", "Half an avocado, the most for one meal.", { avocado: 0.5 }, [["1/2", "avocado"], ["pinch", "salt"]], ["Slice or mash, and season with salt."]),
+  f("tomato", "Tomato", "One fresh tomato.", { tomato: 1 }, [["1 medium", "tomato"], ["pinch", "salt"]], ["Slice and season with salt."]),
+  f("cucumber", "Cucumber", "One peeled cucumber.", { cucumber: 1 }, [["1", "cucumber", "peeled"], ["pinch", "salt"]], ["Peel, slice and season with salt."]),
+  f("carrot", "Carrot", "One carrot, raw or cooked.", { carrot: 1 }, [["1", "carrot"]], ["Peel and cut into sticks, or boil coins for 8-10 minutes until tender."]),
+  f("spinach", "Spinach", "A cup of fresh spinach, raw or wilted.", { spinach: 1 }, [["1 cup", "spinach"], ["1 tsp", "oliveOil"], ["pinch", "salt"]], ["Eat raw, or wilt in the oil for 1 minute and season with salt."]),
+  f("lettuce", "Lettuce", "Three lettuce leaves.", { lettuce: 3 }, [["3", "lettuce"]], ["Rinse and pat dry."]),
+];
+
 // `stage` is the first stage a recipe fits; everything above is stage 1.
-export const RECIPES = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...LATER];
+export const RECIPES = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...SINGLE.map((x) => ({ ...x, stage: 1 })), ...LATER];
 
 export const recipeById = Object.fromEntries(RECIPES.map((x) => [x.id, x]));

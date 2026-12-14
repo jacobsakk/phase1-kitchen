@@ -69,11 +69,20 @@ test("every ingredient has nutrition and the totals are sensible", () => {
       assert.ok(grams(amount, food) > 0 || /cooked/.test(amount), `${x.id}: ${amount} ${food}`);
     }
     const n = nutritionOf(x);
-    assert.ok(n.kcal > 20 && n.kcal < 1100 && n.protein >= 0 && n.protein < 70, `${x.id}: ${JSON.stringify(n)}`);
+    assert.ok(n.kcal > (x.section === "foods" ? -1 : 20) && n.kcal < 1100 && n.protein >= 0 && n.protein < 70, `${x.id}: ${JSON.stringify(n)}`);
     if (x.counts.chicken === 170) assert.ok(n.protein >= 38, x.id);
   }
   assert.deepEqual(nutritionOf(byId("boiled-eggs")), { kcal: 180, protein: 13 });
   assert.equal(nutritionOf({ custom: true, ingredients: [] }), null);
+});
+
+test("single foods count toward the day like recipes", () => {
+  const foods = RECIPES.filter((x) => x.section === "foods");
+  assert.ok(foods.length >= 14);
+  const t = tallyDay([e("1", "food-chicken", "Dinner"), e("2", "food-egg", "Breakfast"), e("3", "food-egg", "Lunch"), e("4", "food-potato", "Lunch"), e("5", "food-potato", "Dinner"), e("6", "food-apple", "Snack"), e("7", "food-banana", "Snack"), e("8", "food-banana", "Snack")], "2026-12-14", byId);
+  assert.ok(t.daily.every((d) => d.done), JSON.stringify(t.daily));
+  assert.deepEqual(t.warnings, []);
+  assert.match(tallyDay([e("1", "food-potato", "Lunch"), e("2", "food-potato", "Lunch")], "2026-12-14", byId).warnings.join(), /separate meals/);
 });
 
 test("a day adds up, and own recipes without numbers are reported", () => {

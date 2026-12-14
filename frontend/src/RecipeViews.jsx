@@ -97,6 +97,7 @@ export function RecipeModal({ recipe, onClose, onAdd, onEdit, onRemove }) {
 const slotFor = (item) => {
   if (item.section === "snacks") return "Snack";
   if (item.section === "smoothies") return "Smoothie";
+  if (item.section === "foods") return "Snack";
   return mealOf(item);
 };
 
