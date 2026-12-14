@@ -150,11 +150,16 @@ button.chip.on { background: var(--accent-bg); }
 .recipe-cols + .hint, .counts-line + .hint { margin-top: 10px; }
 
 /* ----------------------------------------------------------------- dialogs */
-.modal { width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); overflow: auto; }
+.modal { --mp: 22px; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; transition: transform 0.2s ease-out; }
+.modal.dragging { transition: none; }
 .modal.wide { width: min(820px, calc(100vw - 24px)); }
 .modal::backdrop { background: rgba(8, 16, 11, 0.6); }
-.modal-in { padding: 18px 22px 22px; }
-.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+/* The page behind stays put while a dialog is open. */
+html:has(dialog[open]), html:has(dialog[open]) body { overflow: hidden; }
+.modal-in { padding: 0 var(--mp) 22px; }
+/* The title and close button stay at the top while the rest scrolls. */
+.modal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * var(--mp)) 8px; padding: 18px var(--mp) 8px; background: var(--panel); }
+.modal-head .close { flex: none; width: 44px; height: 44px; }
 .modal-head h2 { font-size: 21px; line-height: 1.3; padding-top: 6px; }
 .back { margin-bottom: 14px; }
 .recipe-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; }
@@ -306,8 +311,17 @@ button.chip.on { background: var(--accent-bg); }
   .map-layout, .recipe-cols, .day-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .map-box { position: static; }
   .map { height: 320px; }
-  .modal-in { padding: 12px 16px 18px; }
+  .modal { --mp: 16px; }
 }
+/* Phones: dialogs are sheets that slide up from the bottom, with dimmed page above them to tap. */
+@media (max-width: 640px) {
+  .modal, .modal.wide { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 88vh; max-height: 88dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; animation: sheet-up 0.25s ease-out; }
+  .modal-in { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .modal-head { padding-top: 20px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  /* The grab handle. */
+  .modal-head::before { content: ""; position: absolute; top: 7px; left: 50%; width: 40px; height: 5px; border-radius: 3px; background: var(--line); transform: translateX(-50%); }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
 @media (max-width: 560px) {
   .app-header { row-gap: 8px; }
   .app-header nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 4px; }

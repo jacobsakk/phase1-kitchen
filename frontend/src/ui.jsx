@@ -5,26 +5,47 @@ import { fromIso, iso, monthGrid } from "./tally.js";
 export const monthName = (d) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 export const longDate = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
-// The browser's own dialog: Escape closes it and focus stays inside.
+// The browser's own dialog: Escape closes it and focus stays inside. On a phone it's a sheet from the bottom: the close
+// button stays in view, a tap above it or a swipe down from the top closes it, and the page behind doesn't scroll.
 export function Modal({ title, onClose, children, wide }) {
   const ref = useRef(null);
+  const start = useRef(null);
+  const [drag, setDrag] = useState(0);
   useEffect(() => {
     const d = ref.current;
     if (!d.open) d.showModal();
     return () => d.close();
   }, []);
+  // A swipe down only counts while the sheet is scrolled to the top, so it never fights scrolling the contents.
+  const down = (e) => { start.current = ref.current.scrollTop <= 0 ? e.touches[0].clientY : null; };
+  const move = (e) => {
+    if (start.current == null) return;
+    const dy = e.touches[0].clientY - start.current;
+    if (dy < 0 && !drag) { start.current = null; return; }
+    setDrag(Math.max(0, dy));
+  };
+  const up = () => {
+    if (drag > 90) onClose();
+    else setDrag(0);
+    start.current = null;
+  };
   return (
     <dialog
       ref={ref}
-      className={`modal${wide ? " wide" : ""}`}
+      className={`modal${wide ? " wide" : ""}${drag ? " dragging" : ""}`}
+      style={drag ? { transform: `translateY(${drag}px)` } : undefined}
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
+      onTouchStart={down}
+      onTouchMove={move}
+      onTouchEnd={up}
+      onTouchCancel={up}
     >
       <div className="modal-in">
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button className="icon-btn close" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
         {children}
       </div>
