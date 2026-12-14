@@ -5,9 +5,9 @@ import { EAT_OUT } from "./data/eatout.js";
 import { nutritionOf } from "./data/nutrition.js";
 import { placeRecord } from "./nearby.js";
 import { SECTIONS } from "./data/recipes.js";
-import { DayPicker, Modal } from "./ui.jsx";
-import { iso, offPlan, SLOTS } from "./tally.js";
-import { stageOn } from "./stage.js";
+import { DayPicker, longDate, Modal } from "./ui.jsx";
+import { fromIso, iso, offPlan, SLOTS } from "./tally.js";
+import { opensOn, stageOn } from "./stage.js";
 import { deleteRecipe, newId, save, useStore } from "./store.js";
 import { goalFrom, withFormula } from "./goal.js";
 
@@ -121,7 +121,7 @@ export function EatOutNumbers({ numbers, onChange }) {
 
 // Put a recipe or a restaurant on one or more days.
 export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
-  const [days, setDays] = useState(day ? [day] : []);
+  const [chosen, setDays] = useState(day ? [day] : []);
   const [slot, setSlot] = useState(EAT_OUT[first]?.slot || slotFor(item));
   const toggle = (d) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
   const title = item.title || item.name;
@@ -135,7 +135,9 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const meal = eatOut ? EAT_OUT[pick] : null;
   const needs = (eatOut ? meal?.stage : item.stage) || 1;
   const calls = useStore().data.calls;
-  const early = days.some((d) => stageOn(d, calls) < needs);
+  // A stage 2 or 3 meal only goes on days from when that stage starts.
+  const from = opensOn(needs, calls);
+  const days = chosen.filter((d) => d >= from);
   const mealName = meal ? meal.name : typed.trim();
   const add = () => {
     const order = eatOut
@@ -166,8 +168,8 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
         ))}
       </fieldset>
       <p className="label">Which days? Pick as many as you like.</p>
-      <DayPicker picked={days} onToggle={toggle} />
-      {early && <p className="warn"><TriangleAlert size={16} /><span>This is for stage {needs}, and a day you picked is before that starts.</span></p>}
+      {from && <p className="hint">This is a stage {needs} meal, so it can only go on {longDate(fromIso(from))}, {from.slice(0, 4)} or later.</p>}
+      <DayPicker key={from} from={from} picked={days} onToggle={toggle} />
       <div className="actions">
         <button className="btn primary" disabled={!days.length || (eatOut && !mealName)} onClick={add}>
           {days.length > 1 ? `Add to ${days.length} days` : !days.length ? "Pick a day" : eatOut && !mealName ? "Type the meal" : "Add to calendar"}

@@ -43,10 +43,11 @@ export function MonthNav({ month, onChange }) {
   );
 }
 
-// A small month where any number of days can be picked.
-export function DayPicker({ picked, onToggle }) {
+// A small month where any number of days can be picked. Days before `from` can't be.
+export function DayPicker({ picked, onToggle, from = "" }) {
   const [month, setMonth] = useState(() => {
-    const d = picked[0] ? fromIso(picked[0]) : new Date();
+    const now = iso(new Date());
+    const d = fromIso(picked[0] || (from > now ? from : now));
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const today = iso(new Date());
@@ -60,7 +61,7 @@ export function DayPicker({ picked, onToggle }) {
           const on = picked.includes(key);
           if (d.getMonth() !== month.getMonth()) return <span key={key} />;
           return (
-            <button key={key} type="button" aria-pressed={on} aria-label={longDate(d)} className={`pick${on ? " on" : ""}${key === today ? " today" : ""}`} onClick={() => onToggle(key)}>
+            <button key={key} type="button" disabled={key < from} aria-pressed={on} aria-label={longDate(d)} className={`pick${on ? " on" : ""}${key === today ? " today" : ""}`} onClick={() => onToggle(key)}>
               {d.getDate()}
             </button>
           );

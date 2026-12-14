@@ -4,7 +4,7 @@ import { ASK_FIRST, COUNTS_AS, DAILY, FOODS, LIMITS, limitsIn, stageOfFood } fro
 import { RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
-import { addDays, DEFAULT_DATES, stageInfo, stageOn } from "../stage.js";
+import { addDays, DEFAULT_DATES, opensOn, stageInfo, stageOn } from "../stage.js";
 import { DEFAULT_GOAL, goalFrom, goalIn, progress, withFormula } from "../goal.js";
 import { EAT_OUT } from "./eatout.js";
 import { ALL, groupFor, mealsIn, miles, pickPlaces, placeRecord } from "../nearby.js";
@@ -160,6 +160,7 @@ test("the stage follows the dates, and so do the limits, formula and meals", () 
   assert.equal(stageInfo("2027-01-23", {}).week, 6);
   assert.equal(stageInfo("2027-04-01", {}).next, null);
   assert.deepEqual([1, 2, 3].map((s) => goalIn({}, s).formulaKcal), [1200, 600, 0]);
+  assert.deepEqual([1, 2, 3].map((s) => opensOn(s, {})), ["", "2027-01-24", "2027-03-07"]);
   const on = (id, date, stage) => tallyDay([e("1", id, "Dinner", date)], date, byId, stage).warnings;
   assert.match(on("oatmeal-banana", "2026-12-14", 1).join(), /for stage 2/);
   assert.deepEqual(on("oatmeal-banana", "2027-01-25", 2), []);

@@ -11,6 +11,9 @@ export function stageOn(date, calls) {
   return date >= two ? 2 : 1;
 }
 
+// The first day something for this stage can be planned, or "" when any day is fine.
+export const opensOn = (stage, calls) => ({ 2: datesFrom(calls).two, 3: datesFrom(calls).three }[stage] || "");
+
 const DAY = 86400000;
 const utc = (s) => Date.parse(`${s}T00:00:00Z`);
 export const addDays = (date, n) => new Date(utc(date) + n * DAY).toISOString().slice(0, 10);
