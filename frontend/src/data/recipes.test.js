@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ASK_FIRST, COUNTS_AS, DAILY, FOODS, LIMITS, limitsIn, stageOfFood } from "./foods.js";
-import { RECIPES, SECTIONS } from "./recipes.js";
+import { mealOf, MEALS, RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
 import { addDays, DEFAULT_DATES, opensOn, stageInfo, stageOn } from "../stage.js";
@@ -212,6 +212,14 @@ test("the grocery list adds up the planned days and nothing else", () => {
   const tick = { "got-chicken": { need: 680, from: "2026-12-14", to: "2026-12-16" } };
   assert.ok(isGot(tick, get("chicken"), "2026-12-14", "2026-12-16") && isGot(tick, get("chicken"), "2026-12-15", "2026-12-16"));
   assert.ok(!isGot(tick, get("chicken"), "2026-12-14", "2026-12-17") && !isGot(tick, { key: "chicken", need: 850 }, "2026-12-14", "2026-12-16"));
+});
+
+test("every stage has breakfasts, lunches and dinners, and a family recipe keeps its own choice", () => {
+  const meals = RECIPES.filter((x) => x.section === "meals");
+  for (const s of [1, 2, 3]) for (const m of MEALS) assert.ok(meals.some((x) => x.stage === s && mealOf(x) === m), s + m);
+  assert.deepEqual(MEALS.map((m) => meals.filter((x) => mealOf(x) === m).length), [8, 12, 13]);
+  assert.equal(mealOf({ id: "own-1", title: "Pancakes", meal: "Dinner" }), "Dinner");
+  assert.equal(mealOf({ id: "own-1", title: "Pancakes" }), "Breakfast");
 });
 
 test("month grid starts on Sunday and covers the month", () => {

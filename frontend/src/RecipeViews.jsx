@@ -5,7 +5,7 @@ import { EAT_OUT } from "./data/eatout.js";
 import { nutritionOf } from "./data/nutrition.js";
 import { placeRecord } from "./nearby.js";
 import Stars from "./Stars.jsx";
-import { SECTIONS } from "./data/recipes.js";
+import { mealOf, MEALS, SECTIONS } from "./data/recipes.js";
 import { DayPicker, longDate, Modal } from "./ui.jsx";
 import { fromIso, iso, offPlan, SLOTS } from "./tally.js";
 import { opensOn, stageOn } from "./stage.js";
@@ -104,7 +104,7 @@ export function RecipeModal({ recipe, onClose, onAdd, onEdit, onRemove }) {
 const slotFor = (item) => {
   if (item.section === "snacks") return "Snack";
   if (item.section === "smoothies") return "Smoothie";
-  return /omelet|pancake|porridge/i.test(item.title || "") ? "Breakfast" : "Dinner";
+  return mealOf(item);
 };
 
 // Calories and protein for a restaurant meal. A blank or bad number keeps the last good one.
@@ -185,11 +185,11 @@ export function AddModal({ item, type, meal: first, again, day, onClose, onAdded
 const lines = (t) => t.split("\n").map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
 
 // Write your own recipe, or change one you wrote.
-export function RecipeForm({ recipe, section, onClose, onSaved }) {
+export function RecipeForm({ recipe, section, meal, onClose, onSaved }) {
   const [f, setF] = useState(() =>
     recipe
-      ? { ...recipe, time: recipe.time || "", kcal: recipe.kcal ?? "", protein: recipe.protein ?? "", formula: recipe.formula || "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
-      : { title: "", section, time: "", kcal: "", protein: "", formula: "", blurb: "", ingredients: "", steps: "", counts: {} },
+      ? { ...recipe, meal: mealOf(recipe), time: recipe.time || "", kcal: recipe.kcal ?? "", protein: recipe.protein ?? "", formula: recipe.formula || "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
+      : { title: "", section, meal: meal || "Dinner", time: "", kcal: "", protein: "", formula: "", blurb: "", ingredients: "", steps: "", counts: {} },
   );
   const put = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = (e) => {
@@ -199,6 +199,7 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
       id: recipe?.id || `own-${newId()}`, custom: true, title: f.title.trim(), section: f.section, time: Number(f.time) || 0,
       blurb: f.blurb.trim(), ingredients: lines(f.ingredients), steps: lines(f.steps), counts,
     };
+    if (f.section === "meals") out.meal = f.meal;
     // Left out when blank, so an unknown amount never counts as zero.
     for (const k of ["kcal", "protein"]) if (f[k] !== "") out[k] = Number(f[k]);
     if (Number(f.formula) > 0) out.formula = Number(f.formula);
@@ -214,6 +215,7 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
           <label>Section<select value={f.section} onChange={put("section")}>{SECTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
           <label>Minutes (optional)<input type="number" min="0" max="999" value={f.time} onChange={put("time")} /></label>
         </div>
+        {f.section === "meals" && <label>Which meal?<select value={f.meal} onChange={put("meal")}>{MEALS.map((m) => <option key={m}>{m}</option>)}</select></label>}
         <div className="row">
           <label>Calories per serving (optional)<input type="number" min="0" max="9999" step="any" value={f.kcal} onChange={put("kcal")} /></label>
           <label>Protein in grams (optional)<input type="number" min="0" max="999" step="any" value={f.protein} onChange={put("protein")} /></label>

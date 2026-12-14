@@ -16,6 +16,15 @@ export const SECTIONS = [
   { key: "snacks", label: "Snacks", one: "Snack" },
 ];
 
+export const MEALS = ["Breakfast", "Lunch", "Dinner"];
+// Which of the three each built-in meal is listed under. Any meal not named here is a dinner.
+const LISTED = {
+  Breakfast: ["spinach-tomato-omelet", "banana-pancakes", "apple-rice-porridge", "shakshuka", "oatmeal-banana", "fluffy-pancakes", "eggs-on-toast", "yogurt-bowl"],
+  Lunch: ["potato-tortilla", "chicken-noodle-soup", "lettuce-wrap-burger", "golden-chicken-bowl", "chicken-potato-salad", "ginger-noodle-bowl", "quinoa-chicken-bowl", "lentil-soup", "chickpea-chicken-bowl", "stuffed-sweet-potato", "tuna-avocado-toast", "turkey-burger"],
+};
+// The family's own recipes carry the choice as `meal`; ones saved before there was a choice are guessed from the name.
+export const mealOf = (x) => x.meal || MEALS.find((m) => LISTED[m]?.includes(x.id)) || (/omelet|pancake|porridge|oatmeal|breakfast/i.test(x.title || "") ? "Breakfast" : "Dinner");
+
 const FIRST = [
   // ------------------------------------------------------------------ meals
   r("lemon-herb-chicken", "meals", "Lemon Herb Chicken and Rice", 30, "Pan-seared chicken with garlic, thyme and lemon over white rice.", { chicken: 170 },
