@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { save } from "./store.js";
 import { addDays, datesFrom, STAGE_ID, stageInfo, STAGES } from "./stage.js";
-import { fromIso } from "./tally.js";
-
-const long = (d) => fromIso(d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 function DatesForm({ dates, onDone }) {
   const [d, setD] = useState({ two: dates.two, three: dates.three });
@@ -30,7 +27,7 @@ function DatesForm({ dates, onDone }) {
   );
 }
 
-// The stage he's in today, when the next one starts, and a way to move the dates.
+// The stage he's in today, and a way to move the dates.
 export default function StageBox({ today, calls }) {
   const [editing, setEditing] = useState(false);
   const s = stageInfo(today, calls);
@@ -44,7 +41,6 @@ export default function StageBox({ today, calls }) {
       {editing ? <DatesForm dates={datesFrom(calls)} onDone={() => setEditing(false)} /> : (
         <>
           <p>{STAGES[s.stage].adds}</p>
-          {s.next && <p><b>Stage {s.stage + 1} starts {long(s.next)}</b>, in {s.daysLeft} {s.daysLeft === 1 ? "day" : "days"}. The menu changes by itself that day. Check with his dietitian before then, and move the date if they want to wait.</p>}
           <p className="hint">The diet sheets call this Phase {s.stage}.</p>
         </>
       )}
