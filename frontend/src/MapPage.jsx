@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { CalendarPlus, ExternalLink, LocateFixed, Navigation, Phone } from "lucide-react";
 import { CENTER, TIERS } from "./data/restaurants.js";
 import { EAT_OUT } from "./data/eatout.js";
-import { MOST, pickPlaces } from "./nearby.js";
+import { mealsIn, MOST, pickPlaces } from "./nearby.js";
 
 const MEAL_GROUPS = { Breakfast: "Breakfast", Dinner: "Lunch or dinner", Snack: "Sides and snacks" };
 
@@ -30,7 +30,7 @@ export function RestaurantBody({ place }) {
 // Where this device is, kept while the site is open so switching tabs doesn't ask again. It's never saved or sent.
 let lastMe = null;
 
-export default function MapPage({ onAdd }) {
+export default function MapPage({ stage, onAdd }) {
   const el = useRef(null);
   const map = useRef(null);
   const pins = useRef({});
@@ -40,7 +40,7 @@ export default function MapPage({ onAdd }) {
   const [words, setWords] = useState("");
   const [status, setStatus] = useState("");
   const [tileError, setTileError] = useState(false);
-  const places = useMemo(() => pickPlaces({ me, range, words }), [me, range, words]);
+  const places = useMemo(() => pickPlaces({ me, range, words }).map((p) => ({ ...p, meals: mealsIn(p, stage) })), [me, range, words, stage]);
 
   useEffect(() => {
     const m = L.map(el.current, { scrollWheelZoom: false, zoomAnimation: false }).setView(CENTER, 12);
@@ -104,7 +104,7 @@ export default function MapPage({ onAdd }) {
       </div>
       <p className="hint" role="status">{status || found}</p>
       <p className="hint">This list only covers the Catonsville, Ellicott City and west Baltimore area. Somewhere else? <a href="https://www.google.com/maps/search/diner+near+me" target="_blank" rel="noreferrer">Look for diners near you on Google Maps</a>.</p>
-      <p className="tip">Every meal here uses only his Phase 1 foods. They're ideas, not menu items, so order them plain, with no marinade, butter or sauce. Calories are estimates.</p>
+      <p className="tip">Every meal here uses only his stage {stage} foods. They're ideas, not menu items, so order them plain, with no marinade, butter or sauce. Calories are estimates.</p>
       <div className="map-layout">
         <div className="map-box">
           <div ref={el} className="map" role="region" aria-label="Map of restaurants" />
@@ -130,7 +130,7 @@ export default function MapPage({ onAdd }) {
                           <ul className="meals">
                             {r.meals.filter((k) => EAT_OUT[k].slot === slot).map((k) => [k, EAT_OUT[k]]).map(([k, m]) => (
                               <li key={k}>
-                                <span>{m.name}<small><b>{m.kcal} cal, {m.protein} g protein</b></small><small>{m.portion}</small>{(m.from || m.note) && <small>{m.from && `From ${m.from}. `}{m.note}</small>}</span>
+                                <span>{m.name}{m.stage > 1 && <em className="new">New in stage {m.stage}</em>}<small><b>{m.kcal} cal, {m.protein} g protein</b></small><small>{m.portion}</small>{(m.from || m.note) && <small>{m.from && `From ${m.from}. `}{m.note}</small>}</span>
                                 <button className="btn" onClick={() => onAdd(r, "restaurant", k)} aria-label={`Add ${m.name} to calendar`}><CalendarPlus size={16} /> Add</button>
                               </li>
                             ))}

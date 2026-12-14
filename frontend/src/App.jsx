@@ -5,14 +5,16 @@ import { canShare, clearError, familyLink, useStore } from "./store.js";
 import { recipeById } from "./data/recipes.js";
 import { AddModal } from "./RecipeViews.jsx";
 import { fromIso, iso, tallyDay } from "./tally.js";
-import { goalFrom } from "./goal.js";
+import { goalIn } from "./goal.js";
+import { stageOn, STAGES } from "./stage.js";
+import StageBox from "./StageBox.jsx";
 import { longDate } from "./ui.jsx";
 import MenuPage from "./MenuPage.jsx";
 import MapPage from "./MapPage.jsx";
 import CalendarPage, { bySlot, DayModal, DayTally, entryTitle } from "./CalendarPage.jsx";
 
 const TABS = [
-  { key: "menu", label: "Menu", icon: Utensils, text: "Meals, smoothies and snacks that fit Phase 1, plus your own recipes" },
+  { key: "menu", label: "Menu", icon: Utensils, text: "Meals, smoothies and snacks that fit his current stage, plus your own recipes" },
   { key: "map", label: "Map", icon: MapPin, text: "Find restaurants near you, and plain meals to ask for" },
   { key: "calendar", label: "Calendar", icon: CalendarDays, text: "Plan each day, open the recipes and see what's left to reach the daily goal" },
 ];
@@ -59,6 +61,9 @@ export default function App() {
   };
   const add = (item, type, meal) => setAdding({ item, type, meal });
   const today = iso(new Date());
+  const stage = stageOn(today, data.calls);
+  // Adding to a chosen day shows that day's stage, so a plan for after the switch gets the right meals.
+  const showStage = target ? stageOn(target, data.calls) : stage;
   const todays = entries.filter((e) => e.date === today).sort(bySlot);
 
   return (
@@ -91,6 +96,7 @@ export default function App() {
         {tab === "home" && (
           <div className="page">
             <div className="page-head"><h1>Dashboard</h1></div>
+            <StageBox today={today} calls={data.calls} />
             <div className="dash">
               {TABS.map(({ key, label, icon: Icon, text }, i) => (
                 <button key={key} className="dashboard-card" style={{ animationDelay: `${80 + i * 80}ms` }} onClick={() => nav(key)}>
@@ -105,17 +111,17 @@ export default function App() {
                 <div>
                   {todays.length === 0 && <p className="empty">Nothing planned for today.</p>}
                   <ul className="plain">{todays.map((e) => <li key={e.id}><small>{e.slot}</small>{entryTitle(e, recipeOf)}</li>)}</ul>
-                  <p className="hint">Formula is half of the day's calories in Phase 1. Add the formula smoothies you'll make so they count.</p>
+                  <p className="hint">{STAGES[stage].formula}</p>
                 </div>
-                <DayTally tally={tallyDay(entries, today, recipeOf)} goal={goalFrom(data.calls)} />
+                <DayTally tally={tallyDay(entries, today, recipeOf, stage)} goal={goalIn(data.calls, stage)} />
               </div>
             </section>
             <p className="hint">This is a planning tool, not medical advice. The care team's instructions come first.{!canShare && " Meals you add are saved on this device only."}</p>
           </div>
         )}
-        {tab === "menu" && <MenuPage own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
-        {tab === "map" && <MapPage onAdd={add} />}
-        {tab === "calendar" && <CalendarPage entries={entries} recipeOf={recipeOf} onDay={setDay} />}
+        {tab === "menu" && <MenuPage key={showStage} stage={showStage} own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
+        {tab === "map" && <MapPage stage={showStage} onAdd={add} />}
+        {tab === "calendar" && <CalendarPage calls={data.calls} entries={entries} recipeOf={recipeOf} onDay={setDay} />}
       </main>
 
       {adding && (

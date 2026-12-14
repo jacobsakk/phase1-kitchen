@@ -2,15 +2,21 @@ import { RECIPES } from "./data/recipes.js";
 import { nutritionOf } from "./data/nutrition.js";
 
 // Starting numbers until the family enters the care team's. Calories: USDA estimated needs, moderately active.
-// Protein: the RDA. formulaKcal is how much of the day should come from formula: half, as Phase 1 sets it.
+// Protein: the RDA. formulaKcal is how much of the day should come from formula: half, as stage 1 sets it.
 // servingKcal and servingProtein are what one formula smoothie's serving of formula holds; the label has the real ones.
 export const DEFAULT_GOAL = { kcal: 2400, protein: 52, formulaKcal: 1200, servingKcal: 250, servingProtein: 9 };
 // Kept with the restaurant call notes because that list already syncs; no restaurant has this id.
 export const GOAL_ID = "daily-goal";
 export const goalFrom = (calls) => ({ ...DEFAULT_GOAL, ...calls[GOAL_ID] });
+// The goal for a stage. Formula is half of the day in stage 1, a quarter in stage 2 and optional in stage 3. The saved
+// number is always the stage 1 one, kept in `base` for the form.
+export function goalIn(calls, stage) {
+  const base = goalFrom(calls);
+  return { ...base, base, formulaKcal: { 1: base.formulaKcal, 2: base.formulaKcal / 2, 3: 0 }[stage] };
+}
 
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
-const meals = RECIPES.filter((r) => r.section === "meals").map(nutritionOf);
+const meals = RECIPES.filter((r) => r.section === "meals" && r.stage === 1).map(nutritionOf);
 export const TYPICAL = { kcal: middle(meals.map((m) => m.kcal)), protein: middle(meals.map((m) => m.protein)) };
 
 // A recipe's numbers with its formula counted in.

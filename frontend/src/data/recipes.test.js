@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ASK_FIRST, DAILY, FOODS, LIMITS } from "./foods.js";
+import { ASK_FIRST, COUNTS_AS, DAILY, FOODS, LIMITS, limitsIn, stageOfFood } from "./foods.js";
 import { RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
-import { DEFAULT_GOAL, goalFrom, progress, withFormula } from "../goal.js";
+import { addDays, DEFAULT_DATES, stageInfo, stageOn } from "../stage.js";
+import { DEFAULT_GOAL, goalFrom, goalIn, progress, withFormula } from "../goal.js";
 import { EAT_OUT } from "./eatout.js";
-import { ALL, groupFor, miles, pickPlaces, placeRecord } from "../nearby.js";
+import { ALL, groupFor, mealsIn, miles, pickPlaces, placeRecord } from "../nearby.js";
 import { monthGrid, iso, offPlan, SLOTS, tallyDay } from "../tally.js";
 
 const tracked = [...DAILY, ...LIMITS];
@@ -18,10 +19,13 @@ test("recipes use only allowed foods and stay inside the daily limits", () => {
     assert.ok(SECTIONS.some((s) => s.key === x.section), x.id);
     assert.ok(x.steps.length, x.id);
     const used = new Set();
-    for (const [, food] of x.ingredients) { assert.ok(FOODS[food], `${x.id}: ${food}`); used.add(food); }
+    for (const [, food] of x.ingredients) { assert.ok(FOODS[food] && stageOfFood(food) <= x.stage, `${x.id}: ${food}`); used.add(COUNTS_AS[food] || food); }
+    if (x.stage > 1) assert.ok(x.ingredients.some((i) => stageOfFood(i[1]) === x.stage), `${x.id}: nothing new`);
+    const now = limitsIn(x.stage);
     for (const f of tracked) {
       const n = x.counts[f.key] || 0;
-      if (f.max) assert.ok(n <= f.max, `${x.id}: ${f.key}`);
+      const max = (now.find((l) => l.key === f.key) || (DAILY.includes(f) ? f : {})).max;
+      if (max) assert.ok(n <= max, `${x.id}: ${f.key}`);
       if (f.perMeal) assert.ok(n <= f.perMeal, `${x.id}: ${f.key} per meal`);
       const sauce = f.key === "tomato" && x.ingredients.some((i) => i[1] === "tomato" && /sauce/.test(i[2] || ""));
       if (!sauce) assert.equal(used.has(f.key), n > 0, `${x.id}: ${f.key} count doesn't match its ingredients`);
@@ -50,8 +54,10 @@ test("limits, same-meal potatoes and weekly fish are flagged", () => {
 
 test("off-plan words are caught without flagging allowed foods", () => {
   assert.deepEqual(offPlan(["2 tbsp butter", "1 cup white rice", "1 tbsp lemon juice", "black pepper", "soy sauce", "rice flour"]).map((x) => x.word), ["butter", "soy"]);
-  const lines = RECIPES.flatMap((x) => x.ingredients.map(([a, f]) => `${a} ${FOODS[f]}`)).filter((l) => !/flounder/.test(l));
-  assert.deepEqual(offPlan(lines), []);
+  for (const x of RECIPES) assert.deepEqual(offPlan(x.ingredients.map(([a, f]) => `${a} ${FOODS[f]}`), x.stage), [], x.id);
+  assert.equal(offPlan(["1 slice bread"]).length, 1);
+  assert.equal(offPlan(["1 slice bread"], 2).length, 0);
+  assert.equal(offPlan(["1 cup yogurt"], 2).length, 1);
 });
 
 test("every ingredient has nutrition and the totals are sensible", () => {
@@ -112,8 +118,8 @@ test("restaurant meals have numbers and count toward the day", () => {
   for (const r of RESTAURANTS) for (const k of r.meals) assert.ok(EAT_OUT[k], r.id + k);
   for (const [k, m] of Object.entries(EAT_OUT)) {
     assert.ok(m.kcal >= 60 && m.kcal < 750 && m.protein > 0 && m.portion && SLOTS.includes(m.slot), k);
-    for (const f of m.foods) assert.ok(FOODS[f], k + f);
-    assert.deepEqual(tallyDay([{ id: "1", type: "restaurant", refId: "x", date: "2026-12-14", slot: m.slot, meal: m.name, counts: m.counts }], "2026-12-14", byId).warnings, [], k);
+    for (const f of m.foods) assert.ok(FOODS[f] && stageOfFood(f) <= (m.stage || 1), k + f);
+    assert.deepEqual(tallyDay([{ id: "1", type: "restaurant", refId: "x", date: "2026-12-14", slot: m.slot, meal: m.name, counts: m.counts, stage: m.stage }], "2026-12-14", byId, m.stage || 1).warnings, [], k);
   }
   const day = (x) => tallyDay([{ id: "1", type: "restaurant", refId: "osm-n1", date: "2026-12-14", slot: "Lunch", ...x }], "2026-12-14", byId);
   const picked = day({ meal: "x", kcal: 470, protein: 51, counts: EAT_OUT.chickenEggs.counts });
@@ -143,6 +149,26 @@ test("listings are grouped, findable and sorted by distance", () => {
   assert.ok(close.some((p) => p.id === "mezeh") && close.every((p) => p.away <= 2));
   assert.equal(pickPlaces({ me: [34, -118], range: 10, words: "" }).length, 0);
   assert.ok(Math.abs(miles([39, -76], [40, -76]) - 69) < 0.5);
+});
+
+test("the stage follows the dates, and so do the limits, formula and meals", () => {
+  assert.equal(addDays("2026-12-13", 42), DEFAULT_DATES.two);
+  assert.equal(addDays(DEFAULT_DATES.two, 42), DEFAULT_DATES.three);
+  assert.deepEqual(["2026-12-13", "2027-01-23", "2027-01-24", "2027-03-06", "2027-03-07"].map((d) => stageOn(d, {})), [1, 1, 2, 2, 3]);
+  assert.equal(stageOn("2027-01-25", { "stage-dates": { two: "2027-02-01", three: "2027-03-15" } }), 1);
+  assert.deepEqual(stageInfo("2026-12-13", {}), { stage: 1, next: "2027-01-24", week: 1, weeks: 6, daysLeft: 42 });
+  assert.equal(stageInfo("2027-01-23", {}).week, 6);
+  assert.equal(stageInfo("2027-04-01", {}).next, null);
+  assert.deepEqual([1, 2, 3].map((s) => goalIn({}, s).formulaKcal), [1200, 600, 0]);
+  const on = (id, date, stage) => tallyDay([e("1", id, "Dinner", date)], date, byId, stage).warnings;
+  assert.match(on("oatmeal-banana", "2026-12-14", 1).join(), /for stage 2/);
+  assert.deepEqual(on("oatmeal-banana", "2027-01-25", 2), []);
+  assert.match(tallyDay([e("1", "tuna-avocado-toast", "Lunch", "2027-01-25"), e("2", "tuna-avocado-toast", "Lunch", "2027-01-27")], "2027-01-25", byId, 2).warnings.join(), /Tuna is planned more than once/);
+  assert.ok(tallyDay([], "2027-03-07", byId, 3).freeMeals && !tallyDay([], "2027-03-08", byId, 3).freeMeals);
+  const ihop = ALL.find((p) => p.group === "breakfast");
+  assert.deepEqual(mealsIn(ihop, 1), ihop.meals);
+  assert.ok(mealsIn(ihop, 2).includes("oatmeal") && !mealsIn(ihop, 2).includes("yogurtFruit") && mealsIn(ihop, 3).includes("yogurtFruit"));
+  for (const p of ALL) for (const k of mealsIn(p, 3)) assert.ok(EAT_OUT[k], p.id + k);
 });
 
 test("month grid starts on Sunday and covers the month", () => {

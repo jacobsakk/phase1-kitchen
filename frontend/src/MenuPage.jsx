@@ -3,16 +3,19 @@ import { CalendarPlus, Clock, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { FOODS } from "./data/foods.js";
 import { RECIPES, SECTIONS } from "./data/recipes.js";
 import { askFirst, countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
+import { stageOn } from "./stage.js";
+import { iso } from "./tally.js";
 import { isOffMenu, putBackOnMenu, takeOffMenu } from "./store.js";
 
 const words = (r) => `${r.title} ${r.blurb} ${r.ingredients.map((i) => (r.custom ? i : FOODS[i[1]])).join(" ")}`.toLowerCase();
 
-export default function MenuPage({ own, calls, onAdd, onToast }) {
+export default function MenuPage({ stage, own, calls, onAdd, onToast }) {
   const [section, setSection] = useState("meals");
+  const [view, setView] = useState(stage);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null);
-  const every = [...own, ...RECIPES];
+  const every = [...own, ...RECIPES.filter((r) => r.stage <= view).sort((a, b) => b.stage - a.stage)];
   const all = every.filter((r) => !isOffMenu(calls, r.id));
   const removed = every.filter((r) => r.section === section && isOffMenu(calls, r.id));
   const takeOff = (r) => {
@@ -33,6 +36,10 @@ export default function MenuPage({ own, calls, onAdd, onToast }) {
         </label>
         <button className="btn primary" onClick={() => setForm({ section })}><Plus size={16} /> Add your own</button>
       </div>
+      <div className="stage-pick" role="group" aria-label="Stage">
+        {[1, 2, 3].map((n) => <button key={n} aria-pressed={view === n} onClick={() => { setOpen(null); setView(n); }}>Stage {n}{n === stage && <small>{n === stageOn(iso(new Date()), calls) ? "now" : "that day"}</small>}</button>)}
+      </div>
+      {view !== stage && <p className="hint">{view > stage ? `A look ahead at stage ${view}. These aren't for now.` : `The stage ${view} menu. Everything on it is still fine.`}</p>}
       <div className="segments" role="group" aria-label="Menu section">
         {SECTIONS.map((s) => (
           <button key={s.key} aria-pressed={section === s.key} onClick={() => setSection(s.key)}>
@@ -47,7 +54,7 @@ export default function MenuPage({ own, calls, onAdd, onToast }) {
           <article key={r.id} className="card">
             <button className="card-open" onClick={() => setOpen(r.id)}>
               <h2>{r.title}</h2>
-              <span className="meta">{r.time ? <><Clock size={13} /> {r.time} min</> : null}{r.custom && <em>Yours</em>}{askFirst(r).length > 0 && <em>Ask dietitian first</em>}</span>
+              <span className="meta">{r.time ? <><Clock size={13} /> {r.time} min</> : null}{r.custom && <em>Yours</em>}{r.stage > 1 && <em>New in stage {r.stage}</em>}{askFirst(r).length > 0 && <em>Ask dietitian first</em>}</span>
               <Nutrition recipe={r} />
               <span className="blurb">{r.blurb}</span>
             </button>

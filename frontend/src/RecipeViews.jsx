@@ -6,7 +6,8 @@ import { nutritionOf } from "./data/nutrition.js";
 import { placeRecord } from "./nearby.js";
 import { SECTIONS } from "./data/recipes.js";
 import { DayPicker, Modal } from "./ui.jsx";
-import { offPlan, SLOTS } from "./tally.js";
+import { iso, offPlan, SLOTS } from "./tally.js";
+import { stageOn } from "./stage.js";
 import { deleteRecipe, newId, save, useStore } from "./store.js";
 import { goalFrom, withFormula } from "./goal.js";
 
@@ -35,12 +36,14 @@ export function Nutrition({ recipe, numbers }) {
   );
 }
 
-function OffPlanNote({ hits }) {
+function OffPlanNote({ lines: typed }) {
+  const stage = stageOn(iso(new Date()), useStore().data.calls);
+  const hits = offPlan(typed, stage);
   if (!hits.length) return null;
   return (
     <p className="warn">
       <TriangleAlert size={16} />
-      <span>May not fit Phase 1: {[...new Set(hits.map((h) => h.word))].join(", ")}. Check the food list or ask the dietitian.</span>
+      <span>May not fit stage {stage}: {[...new Set(hits.map((h) => h.word))].join(", ")}. Check the food list or ask the dietitian.</span>
     </p>
   );
 }
@@ -56,7 +59,7 @@ export function RecipeBody({ recipe }) {
       {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
       <p className="meta">{recipe.time ? <><Clock size={14} /> {recipe.time} min</> : null}<span>1 serving</span>{recipe.custom && <span>Your recipe</span>}</p>
       <Nutrition recipe={recipe} />
-      {recipe.custom && <OffPlanNote hits={offPlan(recipe.ingredients)} />}
+      {recipe.custom && <OffPlanNote lines={recipe.ingredients} />}
       {askFirst(recipe).map((t) => <p key={t} className="warn"><TriangleAlert size={16} /><span>{t}</span></p>)}
       <div className="recipe-cols">
         <section>
@@ -130,10 +133,13 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const [numbers, setNumbers] = useState(numbersFor(pick));
   const choose = (k) => { setPick(k); setNumbers(numbersFor(k)); if (EAT_OUT[k]) setSlot(EAT_OUT[k].slot); };
   const meal = eatOut ? EAT_OUT[pick] : null;
+  const needs = (eatOut ? meal?.stage : item.stage) || 1;
+  const calls = useStore().data.calls;
+  const early = days.some((d) => stageOn(d, calls) < needs);
   const mealName = meal ? meal.name : typed.trim();
   const add = () => {
     const order = eatOut
-      ? { title: `${mealName}, ${item.name}`, meal: mealName, kcal: numbers.kcal ?? null, protein: numbers.protein ?? null, ...(meal && { counts: meal.counts }), ...(item.live && { place: placeRecord(item) }) }
+      ? { title: `${mealName}, ${item.name}`, meal: mealName, kcal: numbers.kcal ?? null, protein: numbers.protein ?? null, ...(meal && { counts: meal.counts }), ...(needs > 1 && { stage: needs }), ...(item.live && { place: placeRecord(item) }) }
       : { title };
     days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, at: Date.now(), ...order }));
     onAdded(days, order.title);
@@ -161,6 +167,7 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
       </fieldset>
       <p className="label">Which days? Pick as many as you like.</p>
       <DayPicker picked={days} onToggle={toggle} />
+      {early && <p className="warn"><TriangleAlert size={16} /><span>This is for stage {needs}, and a day you picked is before that starts.</span></p>}
       <div className="actions">
         <button className="btn primary" disabled={!days.length || (eatOut && !mealName)} onClick={add}>
           {days.length > 1 ? `Add to ${days.length} days` : !days.length ? "Pick a day" : eatOut && !mealName ? "Type the meal" : "Add to calendar"}
@@ -215,7 +222,7 @@ export function RecipeForm({ recipe, section, onClose, onSaved }) {
         )}
         <label>Short description (optional)<input maxLength={140} value={f.blurb} onChange={put("blurb")} /></label>
         <label>Ingredients, one per line<textarea required rows={6} maxLength={3000} value={f.ingredients} onChange={put("ingredients")} placeholder={"6 oz chicken breast\n1 cup cooked white rice"} /></label>
-        <OffPlanNote hits={offPlan(lines(f.ingredients))} />
+        <OffPlanNote lines={lines(f.ingredients)} />
         <label>Instructions, one step per line<textarea required rows={6} maxLength={6000} value={f.steps} onChange={put("steps")} /></label>
         <details>
           <summary>Daily amounts in one serving (optional)</summary>

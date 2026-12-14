@@ -6,13 +6,14 @@ import { fromIso, iso, monthGrid, entryNutrition, SLOTS, tallyDay } from "./tall
 import { EatOutNumbers, Nutrition, RecipeBody } from "./RecipeViews.jsx";
 import { RestaurantBody } from "./MapPage.jsx";
 import { remove, save } from "./store.js";
-import { GOAL_ID, goalFrom, progress } from "./goal.js";
+import { datesFrom, stageOn } from "./stage.js";
+import { GOAL_ID, goalIn, progress } from "./goal.js";
 
 export const bySlot = (a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || a.at - b.at;
 // A recipe you renamed shows its new name on days it was already planned.
 export const entryTitle = (e, recipeOf) => (e.type === "recipe" && recipeOf(e.refId)?.title) || e.title;
 
-const FIELDS = [["kcal", "Calories for the day"], ["protein", "Protein for the day (g)"], ["formulaKcal", "Calories that should be formula"], ["servingKcal", "Calories in 1 formula serving"], ["servingProtein", "Protein in 1 formula serving (g)"]];
+const FIELDS = [["kcal", "Calories for the day"], ["protein", "Protein for the day (g)"], ["formulaKcal", "Formula calories in stage 1"], ["servingKcal", "Calories in 1 formula serving"], ["servingProtein", "Protein in 1 formula serving (g)"]];
 
 function GoalForm({ goal, onDone }) {
   const submit = (e) => {
@@ -21,7 +22,7 @@ function GoalForm({ goal, onDone }) {
     save("calls", { id: GOAL_ID, ...Object.fromEntries(FIELDS.map(([k]) => [k, Number(f.get(k))])) });
     onDone();
   };
-  // Formula is half of the day's calories in Phase 1, so it follows a new calorie goal until it's changed by hand.
+  // Formula is half of the day's calories in stage 1, so it follows a new calorie goal until it's changed by hand.
   const follow = (e) => {
     if (e.target.name !== "kcal") return;
     e.currentTarget.elements.formulaKcal.value = Math.round(Number(e.target.value) / 2);
@@ -31,7 +32,7 @@ function GoalForm({ goal, onDone }) {
       <div className="row">
         {FIELDS.map(([k, label]) => <label key={k}>{label}<input name={k} type="number" required min={k === "formulaKcal" || k === "servingProtein" ? 0 : 1} max="9999" step="any" defaultValue={goal[k]} /></label>)}
       </div>
-      <p className="hint">Use the care team's numbers if you have them, and copy the two formula serving numbers from how you mix one smoothie. This changes every day, for everyone on this calendar.</p>
+      <p className="hint">Stage 2 uses half of the stage 1 formula calories, and formula is optional in stage 3. Use the care team's numbers if you have them, and copy the two formula serving numbers from how you mix one smoothie. This changes every day, for everyone on this calendar.</p>
       <div className="actions">
         <button className="btn primary">Save goal</button>
         <button type="button" className="btn" onClick={onDone}>Cancel</button>
@@ -45,7 +46,7 @@ const n0 = (n) => Math.round(n).toLocaleString("en-US");
 // The day's calories and protein against the goal. Formula counts once its smoothie is planned.
 function Goal({ goal, planned }) {
   const [editing, setEditing] = useState(false);
-  if (editing) return <section className="totals"><h3>Daily goal</h3><GoalForm goal={goal} onDone={() => setEditing(false)} /></section>;
+  if (editing) return <section className="totals"><h3>Daily goal</h3><GoalForm goal={goal.base} onDone={() => setEditing(false)} /></section>;
   const p = progress(goal, planned);
   const left = [p.kcalLeft > 0 && `${n0(p.kcalLeft)} calories`, p.proteinLeft > 0 && `${n0(p.proteinLeft)} g protein`].filter(Boolean).join(" and ");
   const rows = [["Calories", p.kcal, p.formulaKcal, planned.kcal, goal.kcal, ""], ["Protein", p.protein, p.formulaProtein, planned.protein, goal.protein, " g"]];
@@ -63,7 +64,7 @@ function Goal({ goal, planned }) {
           <small>{n0(formula)}{unit} from formula + {n0(food)}{unit} from food</small>
         </div>
       ))}
-      <p className="hint">Formula smoothies planned: {n0(p.formulaKcal)} of {n0(goal.formulaKcal)} formula calories.</p>
+      <p className="hint">{goal.formulaKcal > 0 ? `Formula smoothies planned: ${n0(p.formulaKcal)} of ${n0(goal.formulaKcal)} formula calories.` : "Formula is optional in stage 3."}</p>
       {planned.noNumbers > 0 && <p className="hint">{planned.noNumbers === 1 ? "1 planned meal is" : `${planned.noNumbers} planned meals are`} missing a number, so the real total is higher.</p>}
     </section>
   );
@@ -73,6 +74,8 @@ function Goal({ goal, planned }) {
 export function DayTally({ tally, goal }) {
   return (
     <div className="tally">
+      <p className="stage-tag">Stage {tally.stage}</p>
+      {tally.freeMeals && <p className="tip">Weekend: up to 2 home-cooked meals today can include other foods.</p>}
       <Goal goal={goal} planned={tally.nutrition} />
       <h3>Every-day foods</h3>
       <ul>
@@ -136,17 +139,18 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
             <button className="btn" onClick={() => goAdd("map", date)}><MapPin size={15} /> From the map</button>
           </div>
         </div>
-        <DayTally tally={tallyDay(entries, date, recipeOf)} goal={goalFrom(calls)} />
+        <DayTally tally={tallyDay(entries, date, recipeOf, stageOn(date, calls))} goal={goalIn(calls, stageOn(date, calls))} />
       </div>
     </Modal>
   );
 }
 
-export default function CalendarPage({ entries, recipeOf, onDay }) {
+export default function CalendarPage({ calls, entries, recipeOf, onDay }) {
   const now = new Date();
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const [month, setMonth] = useState(thisMonth);
   const today = iso(now);
+  const starts = datesFrom(calls);
   return (
     <div className="page">
       <div className="page-head">
@@ -159,16 +163,18 @@ export default function CalendarPage({ entries, recipeOf, onDay }) {
         {monthGrid(month.getFullYear(), month.getMonth()).map((d) => {
           const key = iso(d);
           const list = entries.filter((e) => e.date === key).sort(bySlot);
-          const t = tallyDay(entries, key, recipeOf);
+          const t = tallyDay(entries, key, recipeOf, stageOn(key, calls));
+          const begins = { [starts.two]: 2, [starts.three]: 3 }[key];
           const over = t.warnings.length > 0;
           return (
             <button
               key={key}
               className={`cell${d.getMonth() !== month.getMonth() ? " out" : ""}${key === today ? " today" : ""}`}
               onClick={() => onDay(key)}
-              aria-label={`${longDate(d)}, ${list.length} planned${over ? ", check the amounts" : ""}`}
+              aria-label={`${longDate(d)}, ${list.length} planned${begins ? `, stage ${begins} starts` : ""}${over ? ", check the amounts" : ""}`}
             >
               <span className="num">{d.getDate()}{over ? <TriangleAlert size={14} className="w" /> : t.daily.every((x) => x.done) && <Check size={14} className="ok" />}</span>
+              {begins && <span className="begins">Stage {begins} starts</span>}
               {list.slice(0, 4).map((e) => <span key={e.id} className={`ev ${e.type === "restaurant" ? "eat-out" : e.slot.toLowerCase()}`}>{entryTitle(e, recipeOf)}</span>)}
               {list.length > 4 && <span className="more">+{list.length - 4} more</span>}
             </button>

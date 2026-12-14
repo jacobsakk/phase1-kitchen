@@ -1,4 +1,4 @@
-import { DAILY, LIMITS } from "./data/foods.js";
+import { DAILY, limitsIn, WEEKLY } from "./data/foods.js";
 import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
 import { placeOf } from "./nearby.js";
 
@@ -36,7 +36,8 @@ function countsOf(e, recipeOf) {
 
 // Adds up a day's planned recipes against the daily amounts. `recipeOf` finds a recipe by id (built-in or your own).
 // `uncounted` is how many meals can't be counted toward the every-day foods, such as one typed in at a restaurant.
-export function tallyDay(entries, date, recipeOf) {
+// `stage` is the stage that day is in, which sets the limits.
+export function tallyDay(entries, date, recipeOf, stage = 1) {
   const day = entries.filter((e) => e.date === date);
   const total = {};
   const bySlot = {};
@@ -60,19 +61,26 @@ export function tallyDay(entries, date, recipeOf) {
     }
   }
   const warnings = [];
-  for (const f of [...DAILY, ...LIMITS]) {
+  for (const e of day) {
+    const rec = e.type === "recipe" ? recipeOf(e.refId) : e;
+    if (rec?.stage > stage) warnings.push(`${rec.title || e.title} is for stage ${rec.stage}. This day is in stage ${stage}.`);
+  }
+  for (const f of [...DAILY, ...limitsIn(stage)]) {
     const have = total[f.key] || 0;
     if (f.max && have > f.max + 0.05) warnings.push(`${f.label}: ${round(have)} planned, the daily limit is ${f.max}${f.unit ? ` ${f.unit}` : ""}.`);
     if (f.perMeal && Object.values(bySlot[f.key] || {}).some((v) => v > f.perMeal)) {
       warnings.push(f.key === "potato" ? "Both potatoes are at the same meal. They should be at separate meals." : `${f.label}: more than ${f.perMeal === 0.5 ? "half" : f.perMeal} at one meal.`);
     }
   }
-  if (total.fish) {
-    const d = fromIso(date);
-    const from = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()));
-    const to = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay() + 6));
-    const fish = entries.filter((e) => e.date >= from && e.date <= to && countsOf(e, recipeOf)?.fish).length;
-    if (fish > 1) warnings.push("Fish is planned more than once this week. The limit is once a week.");
+  const d = fromIso(date);
+  const from = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()));
+  const to = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay() + 6));
+  for (const w of WEEKLY) {
+    const max = w.days[stage - 1];
+    if (!total[w.key] || !max) continue;
+    const n = entries.filter((e) => e.date >= from && e.date <= to && countsOf(e, recipeOf)?.[w.key]).length;
+    const times = max === 1 ? "once" : "twice";
+    if (n > max) warnings.push(`${w.label} is planned more than ${times} this week. The limit is ${times} a week.`);
   }
   // Fish stands in for that day's chicken.
   const daily = DAILY.map((f) => {
@@ -80,15 +88,22 @@ export function tallyDay(entries, date, recipeOf) {
     const swapped = f.key === "chicken" && !!total.fish && have < f.need;
     return { ...f, have, swapped, done: swapped || have >= f.need };
   });
-  return { daily, warnings, uncounted, nutrition, count: day.length };
+  const freeMeals = stage === 3 && (d.getDay() === 0 || d.getDay() === 6);
+  return { stage, freeMeals, daily, warnings, uncounted, nutrition, count: day.length };
 }
 
-// Words that mean an ingredient someone typed is probably off the Phase 1 list.
+// Words that mean an ingredient someone typed is probably off the stage 1 list, then the ones later stages allow.
 const OFF = ["butter", "margarine", "milk", "cream", "cheese", "yogurt", "yoghurt", "bread", "flour tortilla", "pasta", "wheat", "oat", "oats", "oatmeal", "cereal", "quinoa", "corn", "cornstarch", "soy", "tofu", "tamari", "beans", "bean", "lentils", "lentil", "chickpeas", "peas", "hummus", "nuts", "almond", "almonds", "walnuts", "peanut", "cashews", "beef", "steak", "pork", "bacon", "ham", "sausage", "turkey", "salmon", "tuna", "shrimp", "crab", "thigh", "thighs", "canned", "frozen", "dried", "smoked", "ketchup", "mayo", "mayonnaise", "mustard", "vinegar", "sauce", "dressing", "syrup", "jam", "chocolate", "vanilla", "baking powder", "baking soda", "yeast", "broth", "stock", "bouillon", "coffee", "juice", "soda", "wine", "beer", "sweet potato", "broccoli", "pepper flakes", "bell pepper", "mushroom", "mushrooms", "zucchini", "blueberries", "pear", "peach", "kiwi", "mango", "pineapple", "orange", "grapes", "celery", "leek", "leeks", "kale", "asparagus", "curry", "seasoning", "spray"];
-export function offPlan(lines) {
+const FINE = {
+  2: ["bread", "wheat", "oat", "oats", "oatmeal", "quinoa", "beans", "bean", "lentils", "lentil", "chickpeas", "peas", "hummus", "nuts", "almond", "almonds", "walnuts", "steak", "tuna", "baking powder", "baking soda", "sweet potato", "broccoli", "mushroom", "mushrooms", "zucchini", "blueberries", "pear", "peach", "kiwi"],
+  3: ["pasta", "yogurt", "yoghurt", "turkey", "salmon", "shrimp", "crab", "thigh", "thighs", "bell pepper", "mango", "pineapple", "orange", "grapes", "asparagus"],
+};
+export function offPlan(lines, stage = 1) {
+  const ok = [2, 3].filter((s) => s <= stage).flatMap((s) => FINE[s]);
+  const off = OFF.filter((w) => !ok.includes(w));
   return lines.flatMap((line) => {
-    const t = ` ${line.toLowerCase().replace(/lemon juice|juice of|homemade (tomato )?sauce/g, "").replace(/[^a-z]+/g, " ")} `;
-    const hit = OFF.find((w) => t.includes(` ${w} `));
+    const t = ` ${line.toLowerCase().replace(/lemon juice|juice of|homemade (tomato )?sauce/g, "").replace(stage > 1 ? /canned tuna|(lean )?beef steak/g : /$^/, "").replace(/[^a-z]+/g, " ")} `;
+    const hit = off.find((w) => t.includes(` ${w} `));
     return hit ? [{ line, word: hit }] : [];
   });
 }

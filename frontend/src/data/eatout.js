@@ -1,4 +1,4 @@
-// Meal ideas for eating out. Each is built only from PARTS, and every part is a Phase 1 food, so nothing off the list
+// Meal ideas for eating out. Each is built only from PARTS, and every part is an allowed food (later stages are marked), so nothing off the list
 // can slip in. They're ideas, not items from a menu. Numbers are USDA estimates unless `from` says otherwise.
 // Each part: the food in foods.js, calories, protein, what it uses of the daily amounts, and how much it is.
 const PARTS = {
@@ -19,8 +19,16 @@ const PARTS = {
   melon: ["melon", 23, 1, { melon: 1 }, "1 slice melon"],
   oil: ["oliveOil", 119, 0, {}, "1 tbsp olive oil"],
   oil2tsp: ["oliveOil", 80, 0, {}, "2 tsp olive oil"],
+  broccoli: ["broccoli", 10, 1, { veg: 1 }, "2 broccoli florets"],
+  sweetPotato: ["sweetPotato", 56, 1, { sweetPotato: 0.5 }, "1/2 baked sweet potato"],
+  steak: ["steak", 190, 31, { steak: 1 }, "5 oz lean steak"],
+  oats: ["oats", 150, 5, { oats: 1 }, "oatmeal made with water"],
+  salmon: ["salmon", 200, 28, { fish: 1 }, "5 oz salmon"],
+  shrimp: ["shrimp", 120, 28, { fish: 1 }, "5 oz shrimp"],
+  yogurt: ["yogurt", 110, 6, { yogurt: 0.75 }, "3/4 cup plain yogurt"],
 };
 // slot is where it goes on the calendar unless someone picks another.
+const WEEKLY = "Once a week at most.";
 const meal = (slot, name, parts, note) => {
   const p = parts.split(" ").map((k) => PARTS[k]);
   const sum = (i) => p.reduce((n, x) => n + x[i], 0);
@@ -60,6 +68,16 @@ export const EAT_OUT = {
   salad: meal("Snack", "Side salad with olive oil", "lettuce tomato cucumber oil"),
   avocadoTomato: meal("Snack", "Avocado and tomato", "avocado tomato"),
   fruit: meal("Snack", "Fruit bowl", "banana berries melon"),
+  // Stage 2 and 3 meals; see MORE.
+  chickenBroccoli: meal("Dinner", "Chicken with rice and broccoli", "chicken rice broccoli oil2tsp"),
+  chickenSweetPotato: meal("Dinner", "Chicken with a baked sweet potato", "chicken sweetPotato lettuce tomato oil2tsp"),
+  steakRice: meal("Dinner", "Lean steak with rice", "steak rice lettuce tomato oil2tsp", WEEKLY),
+  oatmeal: meal("Breakfast", "Plain oatmeal with banana", "oats banana", WEEKLY),
+  riceBroccoli: meal("Snack", "White rice with steamed broccoli", "rice broccoli"),
+  salmonRice: meal("Dinner", "Grilled salmon with rice", "salmon rice oil2tsp"),
+  salmonSalad: meal("Dinner", "Grilled salmon salad", "salmon lettuce tomato cucumber oil"),
+  shrimpRice: meal("Dinner", "Grilled shrimp with rice", "shrimp rice oil2tsp"),
+  yogurtFruit: meal("Breakfast", "Plain yogurt with fruit", "yogurt banana berries"),
   mezehBowl: { ...meal("Dinner", "Rice bowl with avocado and cherry tomatoes", "rice avocado tomato"), portion: "white basmati rice, avocado, cherry tomatoes", kcal: 355, protein: 5, from: MEZEH },
   mezehSpinach: { ...meal("Dinner", "Rice and spinach bowl with avocado", "rice spinach avocado tomato"), portion: "white basmati rice, baby spinach, avocado, cherry tomatoes", kcal: 370, protein: 7, from: MEZEH },
   mezehBowlHome: { ...meal("Dinner", "Rice bowl with your own chicken", "chicken rice avocado tomato"), portion: "the avocado and tomato bowl, 6 oz chicken breast", kcal: 635, protein: 43, from: `${MEZEH}, with the chicken estimated`, note: HOME },
@@ -69,3 +87,10 @@ export const EAT_OUT = {
   chipotleRice: { ...meal("Snack", "Cilantro-lime white rice", "rice"), portion: "4 oz", kcal: 210, protein: 4, from: "Chipotle's 2021 nutrition sheet", note: "It has lime, which isn't on his list." },
   chipotleHome: { ...meal("Dinner", "White rice and romaine with your own chicken", "chicken rice lettuce"), portion: "4 oz rice, romaine, 6 oz chicken breast", kcal: 495, protein: 42, from: "Chipotle's 2021 nutrition sheet, with the chicken estimated", note: `The rice has lime, which isn't on his list. ${HOME}` },
 };
+
+// What each kind of place can add once a later stage starts.
+export const MORE = {
+  2: { breakfast: ["oatmeal"], grill: ["steakRice", "chickenSweetPotato", "chickenBroccoli"], fish: ["chickenBroccoli"], rice: ["riceBroccoli"], other: ["chickenBroccoli"] },
+  3: { breakfast: ["yogurtFruit"], grill: ["salmonRice", "salmonSalad"], fish: ["salmonRice", "salmonSalad", "shrimpRice"], other: ["salmonRice"] },
+};
+for (const s of [2, 3]) for (const k of Object.values(MORE[s]).flat()) EAT_OUT[k].stage = s;

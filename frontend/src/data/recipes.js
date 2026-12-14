@@ -1,3 +1,5 @@
+import { LATER } from "./recipesLater.js";
+
 // Every recipe makes ONE serving. ingredients: [amount, food key from foods.js, prep note].
 // counts: what one serving uses of the foods that have a daily amount (chicken in grams).
 const r = (id, section, title, time, blurb, counts, ingredients, steps, tip) => ({ id, section, title, time, blurb, counts, ingredients, steps, tip });
@@ -14,7 +16,7 @@ export const SECTIONS = [
   { key: "snacks", label: "Snacks", one: "Snack" },
 ];
 
-export const RECIPES = [
+const FIRST = [
   // ------------------------------------------------------------------ meals
   r("lemon-herb-chicken", "meals", "Lemon Herb Chicken and Rice", 30, "Pan-seared chicken with garlic, thyme and lemon over white rice.", { chicken: 170 },
     [[CH, "chicken"], ["1/2 cup dry", "rice"], ["1 tbsp", "oliveOil"], ["2 cloves", "garlic", "minced"], ["1 tbsp", "lemon"], ["1 tsp", "thyme", "leaves only"], ["1 tbsp", "parsley", "chopped"], ...SP],
@@ -61,7 +63,7 @@ export const RECIPES = [
   r("banana-pancakes", "meals", "Banana Cinnamon Pancakes", 15, "Thin, soft pancakes with rice flour and no baking powder.", { banana: 1, egg: 1, strawberry: 3, honey: 1 },
     [["1 ripe", "banana", "mashed"], ["1", "egg"], ["1/4 cup", "riceFlour"], ["1/2 tsp", "cinnamon"], ["1 tbsp", "oliveOil"], ["3", "strawberry", "sliced"], ["1 tbsp", "honey"], ["pinch", "salt"]],
     ["Mix the banana, egg, rice flour, cinnamon and salt until smooth. Rest 5 minutes.", "Heat the oil over medium-low. Cook small pancakes 2-3 minutes a side, until set in the middle.", "Top with strawberries and honey."],
-    "Baking powder isn't on the Phase 1 list, so these are flat like crepes. Maple syrup is out, honey is fine."),
+    "Baking powder isn't on the stage 1 list, so these are flat like crepes. Maple syrup is out, honey is fine."),
   r("apple-rice-porridge", "meals", "Apple Cinnamon Rice Porridge", 35, "A warm bowl that stands in for oatmeal.", { apple: 1, honey: 1 },
     [["1/3 cup dry", "rice"], ["2 1/2 cups", "water"], ["1", "apple", "small dice"], ["1/2 tsp", "cinnamon"], ["1 tbsp", "honey"], ["pinch", "salt"]],
     ["Simmer the rice, water and salt on low for 20 minutes, stirring often.", "Add the apple and cinnamon. Cook 10 minutes more, until creamy and the apple is soft.", "Add a splash of water if it gets too thick. Stir in the honey."]),
@@ -129,5 +131,8 @@ export const RECIPES = [
   r("honey-fruit-cup", "snacks", "Honey Mint Fruit Cup", 5, "Strawberries and melon with lemon.", { strawberry: 5, melon: 1, honey: 0.5 },
     [["5", "strawberry", "quartered"], ["1 slice", "melon", "cubed"], ["1/2 tbsp", "honey"], ["1 tsp", "lemon"], ["3 leaves", "mint", "sliced"]], ["Stir the honey and lemon together.", "Toss with the fruit and mint."]),
 ];
+
+// `stage` is the first stage a recipe fits; everything above is stage 1.
+export const RECIPES = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...LATER];
 
 export const recipeById = Object.fromEntries(RECIPES.map((x) => [x.id, x]));

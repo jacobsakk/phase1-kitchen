@@ -1,3 +1,4 @@
+import { MORE } from "./data/eatout.js";
 import { LISTINGS } from "./data/listings.js";
 import { EGGS, MEZEH, PLAIN, RICE, restaurantById, RESTAURANTS, SALAD } from "./data/restaurants.js";
 
@@ -30,6 +31,11 @@ export function miles(a, b) {
   const h = Math.sin(((b[0] - a[0]) * r) / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(((b[1] - a[1]) * r) / 2) ** 2;
   return 7917.5 * Math.asin(Math.sqrt(h));
 }
+
+// The places we looked into have no group of their own, so this says which later meals suit them.
+const LIKE = { "double-t": "breakfast", jam: "breakfast", trolley: "breakfast", atwaters: "breakfast", outback: "grill", xenia: "grill", atlantic: "fish", "pho-saigon": "rice", kpot: "rice" };
+// New meals for the stage come first.
+export const mealsIn = (place, stage) => [...[3, 2].filter((s) => s <= stage).flatMap((s) => MORE[s][place.group || LIKE[place.id]] || []), ...place.meals];
 
 // Which group a listing belongs to, or null when it can't help (pizza, coffee and so on).
 export function groupFor(name, cuisine = "") {

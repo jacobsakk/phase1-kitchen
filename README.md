@@ -1,6 +1,6 @@
-# Phase 1 Kitchen
+# Oliver's Menu
 
-A Phase 1 meal planner with three tabs: a menu of recipes (meals, smoothies, snacks, plus your own), a map of restaurants to call, and a calendar.
+A meal planner for a three-stage diet: a menu of recipes (meals, smoothies, snacks, plus your own), a map of restaurants with meal ideas, and a calendar. The menu, map and limits follow the stage dates (`frontend/src/stage.js`, or "Change dates" on the dashboard).
 
 A planning tool, not medical advice. Follow the care team's instructions.
 
