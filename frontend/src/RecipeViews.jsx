@@ -119,7 +119,7 @@ export function EatOutNumbers({ numbers, onChange }) {
 // Put a recipe or a restaurant on one or more days.
 export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const [days, setDays] = useState(day ? [day] : []);
-  const [slot, setSlot] = useState(slotFor(item));
+  const [slot, setSlot] = useState(EAT_OUT[first]?.slot || slotFor(item));
   const toggle = (d) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
   const title = item.title || item.name;
   const eatOut = type === "restaurant";
@@ -128,7 +128,7 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const [typed, setTyped] = useState("");
   const numbersFor = (k) => (EAT_OUT[k] ? { kcal: EAT_OUT[k].kcal, protein: EAT_OUT[k].protein } : {});
   const [numbers, setNumbers] = useState(numbersFor(pick));
-  const choose = (k) => { setPick(k); setNumbers(numbersFor(k)); };
+  const choose = (k) => { setPick(k); setNumbers(numbersFor(k)); if (EAT_OUT[k]) setSlot(EAT_OUT[k].slot); };
   const meal = eatOut ? EAT_OUT[pick] : null;
   const mealName = meal ? meal.name : typed.trim();
   const add = () => {
@@ -141,15 +141,15 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   return (
     <Modal title={eatOut ? `Add a meal from ${title}` : `Add ${title}`} onClose={onClose}>
       {eatOut && (
-        <fieldset className="orders">
-          <legend>What will he order?</legend>
-          {[...item.meals, "other"].map((k) => (
-            <label key={k}>
-              <input type="radio" name="order" checked={pick === k} onChange={() => choose(k)} />
-              <span>{EAT_OUT[k] ? <>{EAT_OUT[k].name}<small>{EAT_OUT[k].kcal} cal, {EAT_OUT[k].protein} g protein</small></> : "Something else"}</span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="numbers">
+          <label>What will he order?
+            <select value={pick} onChange={(e) => choose(e.target.value)}>
+              {item.meals.map((k) => <option key={k} value={k}>{EAT_OUT[k].name} ({EAT_OUT[k].kcal} cal)</option>)}
+              <option value="other">Something else</option>
+            </select>
+          </label>
+          {meal && <p className="hint">{meal.portion}</p>}
+        </div>
       )}
       {eatOut && !meal && <div className="numbers"><label>What is it?<input maxLength={80} value={typed} onChange={(e) => setTyped(e.target.value)} /></label></div>}
       {eatOut && <EatOutNumbers key={pick} numbers={numbers} onChange={setNumbers} />}

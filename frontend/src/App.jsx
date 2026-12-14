@@ -114,7 +114,7 @@ export default function App() {
           </div>
         )}
         {tab === "menu" && <MenuPage own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
-        {tab === "map" && <MapPage calls={data.calls} onAdd={add} />}
+        {tab === "map" && <MapPage onAdd={add} />}
         {tab === "calendar" && <CalendarPage entries={entries} recipeOf={recipeOf} onDay={setDay} />}
       </main>
 

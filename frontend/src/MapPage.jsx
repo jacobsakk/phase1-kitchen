@@ -2,15 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { CalendarPlus, ExternalLink, LocateFixed, Navigation, Phone } from "lucide-react";
-import { CENTER, CHECKED, TIERS } from "./data/restaurants.js";
+import { CENTER, TIERS } from "./data/restaurants.js";
 import { EAT_OUT } from "./data/eatout.js";
 import { MOST, pickPlaces } from "./nearby.js";
-import { save } from "./store.js";
 
-const CALL = { yes: "Can do it", no: "Can't do it" };
+const MEAL_GROUPS = { Breakfast: "Breakfast", Dinner: "Lunch or dinner", Snack: "Sides and snacks" };
 
 // What to know about a place, the same on the map and on the calendar.
-export function RestaurantBody({ place, call }) {
+export function RestaurantBody({ place }) {
   return (
     <>
       <p className="meta">{[place.kind, place.address].filter(Boolean).join(", ")}</p>
@@ -20,21 +19,10 @@ export function RestaurantBody({ place, call }) {
         {place.url && <a className="btn" href={place.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Website</a>}
         {!place.url && <a className="btn" href={`https://www.google.com/search?q=${encodeURIComponent(`${place.name} ${place.address} menu`)}`} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Find its menu</a>}
       </div>
-      {place.live
-        ? <p className="hint">This listing comes from OpenStreetMap. Check that it's open and can make these before you go.</p>
-        : <><h3>On its menu or website</h3><ul>{place.shows.map((s) => <li key={s}>{s}</li>)}</ul></>}
-      <h3>What to ask for</h3>
+      {place.shows.length > 0 && <><h3>On its menu or website</h3><ul>{place.shows.map((s) => <li key={s}>{s}</li>)}</ul></>}
+      <h3>How to order it plain</h3>
       <ul>{place.ask.map((s) => <li key={s}>{s}</li>)}</ul>
-      <p className="tip"><b>Watch for:</b> {place.watch}</p>
-      <fieldset className="chips">
-        <legend>Did you call? Save what they said.</legend>
-        {Object.entries(CALL).map(([k, label]) => (
-          <label key={k} className={`chip${call?.answer === k ? " on" : ""}`}>
-            <input type="radio" name={`call-${place.id}`} checked={call?.answer === k} onChange={() => save("calls", { id: place.id, answer: k, at: Date.now() })} />{label}
-          </label>
-        ))}
-      </fieldset>
-      {call && <p className="hint">Saved {new Date(call.at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. Check again if the menu or kitchen changes.</p>}
+      <p className="tip"><b>Skip or check:</b> {place.watch}</p>
     </>
   );
 }
@@ -42,7 +30,7 @@ export function RestaurantBody({ place, call }) {
 // Where this device is, kept while the site is open so switching tabs doesn't ask again. It's never saved or sent.
 let lastMe = null;
 
-export default function MapPage({ calls, onAdd }) {
+export default function MapPage({ onAdd }) {
   const el = useRef(null);
   const map = useRef(null);
   const pins = useRef({});
@@ -98,7 +86,7 @@ export default function MapPage({ calls, onAdd }) {
     );
   };
   const count = places.length === MOST ? `The first ${MOST} places` : `${places.length || "No"} ${places.length === 1 ? "place" : "places"}`;
-  let found = "These are the places we looked into. Find the ones near you, or search, to see many more. Your location stays on this device.";
+  let found = "These are the places we picked out. Find the ones near you, or search, to see many more. Your location stays on this device.";
   if (me) found = places.length ? `${count} within ${range} miles of you, closest first in each group. Distances are in a straight line.` : `No places within ${range} miles. The list covers about 6.5 miles around Catonsville, so try a wider distance or clear the search.`;
   else if (words.trim()) found = `${count} found.`;
 
@@ -116,9 +104,7 @@ export default function MapPage({ calls, onAdd }) {
       </div>
       <p className="hint" role="status">{status || found}</p>
       <p className="hint">This list only covers the Catonsville, Ellicott City and west Baltimore area. Somewhere else? <a href="https://www.google.com/maps/search/diner+near+me" target="_blank" rel="noreferrer">Look for diners near you on Google Maps</a>.</p>
-      <p className="warn">
-        <span><b>None of these is confirmed yet.</b> We haven't called anyone, and no menu we read ({CHECKED}) shows a full Phase 1 meal. Phone first, ask about oil, marinade and butter, and check with the dietitian before eating out in Phase 1. Calories are estimates.</span>
-      </p>
+      <p className="tip">Every meal here uses only his Phase 1 foods. They're ideas, not menu items, so order them plain, with no marinade, butter or sauce. Calories are estimates.</p>
       <div className="map-layout">
         <div className="map-box">
           <div ref={el} className="map" role="region" aria-label="Map of restaurants" />
@@ -134,24 +120,30 @@ export default function MapPage({ calls, onAdd }) {
                   <button className="place-open" aria-expanded={sel === r.id} onClick={() => setSel(sel === r.id ? null : r.id)}>
                     <span className={`pin ${r.tier}`}>{i + 1}</span>
                     <span><b>{r.name}</b><small>{r.kind}{r.away != null && `, ${r.away.toFixed(1)} mi away`}</small></span>
-                    <small className={`call ${calls[r.id]?.answer || ""}`}>{CALL[calls[r.id]?.answer] || "Not called"}</small>
+                    <small className="count">{r.meals.length} meals</small>
                   </button>
                   {sel === r.id && (
                     <div className="place-body">
-                      <h3>Meals to ask for</h3>
+                      {Object.entries(MEAL_GROUPS).map(([slot, label]) => r.meals.some((k) => EAT_OUT[k].slot === slot) && (
+                        <div key={slot}>
+                          <h3>{label}</h3>
+                          <ul className="meals">
+                            {r.meals.filter((k) => EAT_OUT[k].slot === slot).map((k) => [k, EAT_OUT[k]]).map(([k, m]) => (
+                              <li key={k}>
+                                <span>{m.name}<small><b>{m.kcal} cal, {m.protein} g protein</b></small><small>{m.portion}</small>{(m.from || m.note) && <small>{m.from && `From ${m.from}. `}{m.note}</small>}</span>
+                                <button className="btn" onClick={() => onAdd(r, "restaurant", k)} aria-label={`Add ${m.name} to calendar`}><CalendarPlus size={16} /> Add</button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
                       <ul className="meals">
-                        {r.meals.map((k) => [k, EAT_OUT[k]]).map(([k, m]) => (
-                          <li key={k}>
-                            <span>{m.name}<small>{m.kcal} cal, {m.protein} g protein ({m.portion})</small>{m.from && <small>From {m.from}. {m.note}</small>}</span>
-                            <button className="btn" onClick={() => onAdd(r, "restaurant", k)} aria-label={`Add ${m.name} to calendar`}><CalendarPlus size={16} /> Add</button>
-                          </li>
-                        ))}
                         <li>
                           <span>Something else<small>Type the meal and its calories</small></span>
                           <button className="btn" onClick={() => onAdd(r, "restaurant", "other")} aria-label="Add another meal to calendar"><CalendarPlus size={16} /> Add</button>
                         </li>
                       </ul>
-                      <RestaurantBody place={r} call={calls[r.id]} />
+                      <RestaurantBody place={r} />
                     </div>
                   )}
                 </article>

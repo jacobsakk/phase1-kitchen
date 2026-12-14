@@ -104,7 +104,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
         {!item && <p>This one is no longer on the site.</p>}
         {item && (entry.type === "recipe" ? <RecipeBody recipe={item} /> : <>
           <EatOutNumbers numbers={entryNutrition(entry, recipeOf)} onChange={({ kcal, protein }) => save("entries", { ...entry, kcal, protein })} />
-          <RestaurantBody place={item} call={calls[item.id]} />
+          <RestaurantBody place={item} />
         </>)}
         <div className="actions">
           <button className="btn danger" onClick={() => { remove("entries", entry.id); setOpenId(null); }}><Trash2 size={15} /> Remove from this day</button>

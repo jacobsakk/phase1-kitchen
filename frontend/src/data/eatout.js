@@ -1,22 +1,71 @@
-// Plain things to order when eating out, with calories and protein for one serving. Most are estimates from USDA values
-// for the portion named, because few kitchens publish numbers for a plain plate. `from` says when one isn't.
-// counts: what it uses of the foods that have a daily amount, as in recipes.js.
+// Meal ideas for eating out. Each is built only from PARTS, and every part is a Phase 1 food, so nothing off the list
+// can slip in. They're ideas, not items from a menu. Numbers are USDA estimates unless `from` says otherwise.
+// Each part: the food in foods.js, calories, protein, what it uses of the daily amounts, and how much it is.
+const PARTS = {
+  chicken: ["chicken", 204, 38, { chicken: 170 }, "6 oz chicken breast"],
+  fish: ["fish", 116, 25, { fish: 1 }, "5 oz white fish"],
+  eggs: ["egg", 143, 13, { egg: 2 }, "2 eggs"],
+  egg: ["egg", 72, 6, { egg: 1 }, "1 egg"],
+  rice: ["rice", 205, 4, {}, "1 cup white rice"],
+  rice2: ["rice", 410, 9, {}, "2 cups white rice"],
+  lettuce: ["lettuce", 5, 0, { lettuce: 3 }, "3 lettuce leaves"],
+  spinach: ["spinach", 7, 1, { spinach: 1 }, "1 cup spinach"],
+  tomato: ["tomato", 22, 1, { tomato: 1 }, "1 tomato"],
+  cucumber: ["cucumber", 14, 1, { cucumber: 0.5 }, "1/2 peeled cucumber"],
+  carrot: ["carrot", 25, 1, { carrot: 1 }, "1 carrot"],
+  avocado: ["avocado", 160, 2, { avocado: 0.5 }, "1/2 avocado"],
+  banana: ["banana", 105, 1, { banana: 1 }, "1 banana"],
+  berries: ["strawberry", 19, 0, { strawberry: 5 }, "5 strawberries"],
+  melon: ["melon", 23, 1, { melon: 1 }, "1 slice melon"],
+  oil: ["oliveOil", 119, 0, {}, "1 tbsp olive oil"],
+  oil2tsp: ["oliveOil", 80, 0, {}, "2 tsp olive oil"],
+};
+// slot is where it goes on the calendar unless someone picks another.
+const meal = (slot, name, parts, note) => {
+  const p = parts.split(" ").map((k) => PARTS[k]);
+  const sum = (i) => p.reduce((n, x) => n + x[i], 0);
+  return { slot, name, portion: p.map((x) => x[4]).join(", "), kcal: Math.round(sum(1) / 10) * 10, protein: sum(2), counts: Object.assign({}, ...p.map((x) => x[3])), foods: p.map((x) => x[0]), ...(note && { note }) };
+};
+const HOME = "Bring the chicken, cooked plain at home.";
+const MEZEH = "Mezeh's nutrition page";
+
 export const EAT_OUT = {
-  chicken: { name: "Plain grilled chicken breast", portion: "6 oz raw weight, 2 tsp oil", kcal: 280, protein: 38, counts: { chicken: 170 } },
-  chickenRice: { name: "Plain chicken breast with white rice", portion: "6 oz chicken, 1 cup rice, 2 tsp oil", kcal: 490, protein: 42, counts: { chicken: 170 } },
-  chickenSalad: { name: "Plain chicken breast on a plain salad", portion: "6 oz chicken, lettuce, tomato, cucumber, 1 tbsp olive oil", kcal: 370, protein: 41, counts: { chicken: 170, tomato: 1, cucumber: 0.5, lettuce: 3 } },
-  chickenEggs: { name: "Plain chicken breast with two eggs", portion: "6 oz chicken, 2 eggs, 1 tbsp oil", kcal: 470, protein: 51, counts: { chicken: 170, egg: 2 } },
-  eggs: { name: "Two eggs, poached or hard-boiled", portion: "2 large eggs", kcal: 140, protein: 13, counts: { egg: 2 } },
-  friedEggs: { name: "Two eggs, cooked in olive or canola oil", portion: "2 large eggs, 1 tsp oil", kcal: 180, protein: 13, counts: { egg: 2 } },
-  oneEgg: { name: "One hard-boiled egg", portion: "1 large egg", kcal: 70, protein: 6, counts: { egg: 1 } },
-  fish: { name: "Plain white fish", portion: "5 oz, 2 tsp oil", kcal: 200, protein: 25, counts: { fish: 1 } },
-  fishRice: { name: "Plain white fish with white rice", portion: "5 oz fish, 1 cup rice, 2 tsp oil", kcal: 400, protein: 29, counts: { fish: 1 } },
-  rice: { name: "Plain steamed white rice", portion: "1 cup cooked", kcal: 210, protein: 4, counts: {} },
-  riceLarge: { name: "Plain steamed white rice, large", portion: "2 cups cooked", kcal: 410, protein: 9, counts: {} },
-  salad: { name: "Plain salad with olive oil", portion: "lettuce, tomato, cucumber, 1 tbsp oil", kcal: 160, protein: 2, counts: { tomato: 1, cucumber: 0.5, lettuce: 3 } },
-  mezehBowl: { name: "Rice bowl with avocado and cherry tomatoes", portion: "white basmati rice, avocado, cherry tomatoes", kcal: 355, protein: 5, counts: { avocado: 0.5, tomato: 1 }, from: "Mezeh's nutrition page", note: "The rice is made with olive oil, salt, cumin, cilantro and bay leaf." },
-  mezehBowlHome: { name: "Rice bowl plus plain chicken from home", portion: "the bowl above and 6 oz chicken breast cooked at home", kcal: 635, protein: 43, counts: { avocado: 0.5, tomato: 1, chicken: 170 }, from: "Mezeh's nutrition page, plus an estimate for the chicken", note: "Their own chicken doesn't fit." },
-  mezehRice: { name: "White basmati rice", portion: "1 full serving", kcal: 230, protein: 3, counts: {}, from: "Mezeh's nutrition page", note: "" },
-  mezehSalad: { name: "Romaine with avocado and cherry tomatoes", portion: "no dressing", kcal: 135, protein: 3, counts: { avocado: 0.5, tomato: 1, lettuce: 3 }, from: "Mezeh's nutrition page", note: "Bring olive oil and lemon." },
-  chipotleRice: { name: "Cilantro-lime white rice", portion: "4 oz", kcal: 210, protein: 4, counts: {}, from: "Chipotle's printed nutrition sheet (2021)", note: "It's seasoned, so ask what oil and seasoning are in it." },
+  eggs: meal("Breakfast", "Two boiled or poached eggs", "eggs"),
+  friedEggs: meal("Breakfast", "Two eggs fried in olive oil", "eggs oil2tsp"),
+  eggsFruit: meal("Breakfast", "Two eggs with banana and strawberries", "eggs banana berries"),
+  eggsAvocado: meal("Breakfast", "Two eggs with avocado and tomato", "eggs avocado tomato"),
+  eggsSpinach: meal("Breakfast", "Two eggs with spinach and tomato", "eggs spinach tomato oil2tsp"),
+  eggsRice: meal("Breakfast", "Two eggs over white rice", "eggs rice oil2tsp"),
+  chickenEggs: meal("Breakfast", "Chicken breast with two eggs", "chicken eggs oil"),
+  chicken: meal("Dinner", "Grilled chicken breast", "chicken oil2tsp"),
+  chickenRice: meal("Dinner", "Chicken breast with white rice", "chicken rice oil2tsp"),
+  chickenRiceAvocado: meal("Dinner", "Chicken, rice and avocado bowl", "chicken rice avocado tomato oil2tsp"),
+  chickenRiceSalad: meal("Dinner", "Chicken and rice with a side salad", "chicken rice lettuce tomato cucumber oil"),
+  chickenRiceCarrot: meal("Dinner", "Chicken and rice with carrots", "chicken rice carrot oil2tsp"),
+  chickenSalad: meal("Dinner", "Chicken salad plate", "chicken lettuce tomato cucumber oil"),
+  chickenAvocado: meal("Dinner", "Chicken and avocado salad", "chicken avocado lettuce tomato oil2tsp"),
+  chickenWraps: meal("Dinner", "Chicken lettuce wraps", "chicken lettuce cucumber carrot oil2tsp"),
+  eggSalad: meal("Dinner", "Salad with two boiled eggs", "eggs lettuce tomato cucumber oil"),
+  fish: meal("Dinner", "Grilled white fish with lemon", "fish oil2tsp", "Counts as his fish for the week."),
+  fishRice: meal("Dinner", "White fish with rice", "fish rice oil2tsp", "Counts as his fish for the week."),
+  fishSalad: meal("Dinner", "White fish with a salad", "fish lettuce tomato cucumber oil", "Counts as his fish for the week."),
+  homeRice: meal("Dinner", "White rice with your own chicken", "chicken rice oil2tsp", HOME),
+  homeRiceLarge: meal("Dinner", "Large white rice with your own chicken", "chicken rice2 oil2tsp", HOME),
+  homeRiceSalad: meal("Dinner", "Rice and salad with your own chicken", "chicken rice lettuce tomato cucumber oil", HOME),
+  riceAvocado: meal("Dinner", "Rice with avocado and cucumber", "rice avocado cucumber"),
+  rice: meal("Snack", "White rice", "rice"),
+  riceLarge: meal("Snack", "White rice, large", "rice2"),
+  riceEgg: meal("Snack", "White rice with a boiled egg", "rice egg"),
+  oneEgg: meal("Snack", "One boiled egg", "egg"),
+  salad: meal("Snack", "Side salad with olive oil", "lettuce tomato cucumber oil"),
+  avocadoTomato: meal("Snack", "Avocado and tomato", "avocado tomato"),
+  fruit: meal("Snack", "Fruit bowl", "banana berries melon"),
+  mezehBowl: { ...meal("Dinner", "Rice bowl with avocado and cherry tomatoes", "rice avocado tomato"), portion: "white basmati rice, avocado, cherry tomatoes", kcal: 355, protein: 5, from: MEZEH },
+  mezehSpinach: { ...meal("Dinner", "Rice and spinach bowl with avocado", "rice spinach avocado tomato"), portion: "white basmati rice, baby spinach, avocado, cherry tomatoes", kcal: 370, protein: 7, from: MEZEH },
+  mezehBowlHome: { ...meal("Dinner", "Rice bowl with your own chicken", "chicken rice avocado tomato"), portion: "the avocado and tomato bowl, 6 oz chicken breast", kcal: 635, protein: 43, from: `${MEZEH}, with the chicken estimated`, note: HOME },
+  mezehSaladHome: { ...meal("Dinner", "Romaine and avocado salad with your own chicken", "chicken avocado lettuce tomato"), portion: "romaine, avocado, cherry tomatoes, 6 oz chicken breast", kcal: 415, protein: 41, from: `${MEZEH}, with the chicken estimated`, note: HOME },
+  mezehRice: { ...meal("Snack", "White basmati rice", "rice"), portion: "1 full serving", kcal: 230, protein: 3, from: MEZEH },
+  mezehSalad: { ...meal("Snack", "Romaine with avocado and cherry tomatoes", "avocado lettuce tomato"), portion: "no dressing", kcal: 135, protein: 3, from: MEZEH },
+  chipotleRice: { ...meal("Snack", "Cilantro-lime white rice", "rice"), portion: "4 oz", kcal: 210, protein: 4, from: "Chipotle's 2021 nutrition sheet", note: "It has lime, which isn't on his list." },
+  chipotleHome: { ...meal("Dinner", "White rice and romaine with your own chicken", "chicken rice lettuce"), portion: "4 oz rice, romaine, 6 oz chicken breast", kcal: 495, protein: 42, from: "Chipotle's 2021 nutrition sheet, with the chicken estimated", note: `The rice has lime, which isn't on his list. ${HOME}` },
 };

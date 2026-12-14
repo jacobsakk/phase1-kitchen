@@ -7,7 +7,7 @@ import { RESTAURANTS, TIERS } from "./restaurants.js";
 import { DEFAULT_GOAL, goalFrom, progress, withFormula } from "../goal.js";
 import { EAT_OUT } from "./eatout.js";
 import { ALL, groupFor, miles, pickPlaces, placeRecord } from "../nearby.js";
-import { monthGrid, iso, offPlan, tallyDay } from "../tally.js";
+import { monthGrid, iso, offPlan, SLOTS, tallyDay } from "../tally.js";
 
 const tracked = [...DAILY, ...LIMITS];
 const byId = (id) => RECIPES.find((x) => x.id === id);
@@ -110,7 +110,11 @@ test("power shakes are high in calories and say to ask first", () => {
 
 test("restaurant meals have numbers and count toward the day", () => {
   for (const r of RESTAURANTS) for (const k of r.meals) assert.ok(EAT_OUT[k], r.id + k);
-  for (const [k, m] of Object.entries(EAT_OUT)) assert.ok(m.kcal >= 60 && m.kcal < 700 && m.protein > 0 && m.portion, k);
+  for (const [k, m] of Object.entries(EAT_OUT)) {
+    assert.ok(m.kcal >= 60 && m.kcal < 750 && m.protein > 0 && m.portion && SLOTS.includes(m.slot), k);
+    for (const f of m.foods) assert.ok(FOODS[f], k + f);
+    assert.deepEqual(tallyDay([{ id: "1", type: "restaurant", refId: "x", date: "2026-12-14", slot: m.slot, meal: m.name, counts: m.counts }], "2026-12-14", byId).warnings, [], k);
+  }
   const day = (x) => tallyDay([{ id: "1", type: "restaurant", refId: "osm-n1", date: "2026-12-14", slot: "Lunch", ...x }], "2026-12-14", byId);
   const picked = day({ meal: "x", kcal: 470, protein: 51, counts: EAT_OUT.chickenEggs.counts });
   assert.equal(picked.nutrition.kcal, 470);
