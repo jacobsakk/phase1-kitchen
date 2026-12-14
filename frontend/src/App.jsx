@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, House, Link2, MapPin, Star, Utensils, X } from "lucide-react";
+import { CalendarDays, House, Link2, MapPin, ShoppingCart, Star, Utensils, X } from "lucide-react";
 import { ThemeSwitcher, useTheme } from "./theme.jsx";
 import { canShare, clearError, familyLink, useStore } from "./store.js";
 import { recipeById } from "./data/recipes.js";
@@ -10,6 +10,7 @@ import { stageOn, STAGES } from "./stage.js";
 import StageBox from "./StageBox.jsx";
 import { longDate } from "./ui.jsx";
 import MenuPage from "./MenuPage.jsx";
+import GroceryPage from "./GroceryPage.jsx";
 import RankingsPage from "./RankingsPage.jsx";
 import MapPage from "./MapPage.jsx";
 import CalendarPage, { bySlot, DayModal, DayTally, entryTitle } from "./CalendarPage.jsx";
@@ -18,6 +19,7 @@ const TABS = [
   { key: "menu", label: "Menu", icon: Utensils },
   { key: "map", label: "Map", icon: MapPin },
   { key: "calendar", label: "Calendar", icon: CalendarDays },
+  { key: "grocery", label: "Grocery list", icon: ShoppingCart },
   { key: "rankings", label: "Rankings", icon: Star },
 ];
 
@@ -115,6 +117,7 @@ export default function App() {
         )}
         {tab === "menu" && <MenuPage key={showStage} stage={showStage} own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
         {tab === "map" && <MapPage stage={showStage} onAdd={add} />}
+        {tab === "grocery" && <GroceryPage calls={data.calls} entries={entries} recipeOf={recipeOf} today={today} onToast={setToast} />}
         {tab === "rankings" && <RankingsPage calls={data.calls} entries={entries} recipeOf={recipeOf} today={today} onAdd={add} />}
         {tab === "calendar" && <CalendarPage calls={data.calls} entries={entries} recipeOf={recipeOf} onDay={setDay} />}
       </main>

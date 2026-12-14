@@ -14,9 +14,9 @@ const PER_100G = {
   onion: [40, 1.1], garlic: [149, 6.36], lemon: [22, 0.35], oliveOil: [884, 0], honey: [304, 0.3],
 };
 // Grams in one piece, or in one of the unit named.
-const PIECE = { egg: 50, potato: 170, apple: 161, banana: 118, strawberry: 12, melon: 69, avocado: 200, tomato: 123, cucumber: 280, carrot: 61, lettuce: 10, onion: 110, bread: 40, almonds: 1.2, walnuts: 2, sweetPotato: 130, zucchini: 196, mushroom: 18, broccoli: 11, cauliflower: 13, pear: 178, peach: 150, kiwi: 69, blueberry: 1.4, redPepper: 119 };
-const CUP = { rice: 185, riceCooked: 158, riceFlour: 158, spinach: 30, wheatFlour: 120, oats: 80, quinoa: 170, lentils: 198, chickpeas: 164, blackBeans: 172, yogurt: 245, mango: 165 };
-const TBSP = { oliveOil: 13.5, honey: 21, lemon: 15, onion: 10, tahini: 15, cocoa: 5 };
+export const PIECE = { egg: 50, potato: 170, apple: 161, banana: 118, strawberry: 12, melon: 69, avocado: 200, tomato: 123, cucumber: 280, carrot: 61, lettuce: 10, onion: 110, bread: 40, almonds: 1.2, walnuts: 2, sweetPotato: 130, zucchini: 196, mushroom: 18, broccoli: 11, cauliflower: 13, pear: 178, peach: 150, kiwi: 69, blueberry: 1.4, redPepper: 119 };
+export const CUP = { rice: 185, riceCooked: 158, riceFlour: 158, spinach: 30, wheatFlour: 120, oats: 80, quinoa: 170, lentils: 198, chickpeas: 164, blackBeans: 172, yogurt: 245, mango: 165 };
+export const TBSP = { oliveOil: 13.5, honey: 21, lemon: 15, onion: 10, tahini: 15, cocoa: 5 };
 // Too little to matter in the amounts used. Formula isn't here because the serving is set by the dietitian.
 export const UNCOUNTED = ["salt", "pepper", "paprika", "cinnamon", "cumin", "turmeric", "mint", "oregano", "coriander", "rosemary", "basil", "thyme", "dill", "parsley", "ginger", "scallion", "water", "ice", "bakingPowder"];
 

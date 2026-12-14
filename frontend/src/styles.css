@@ -198,6 +198,24 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .begins { display: block; color: var(--accent); font-size: 12px; font-weight: 700; }
 .new { margin-left: 8px; color: var(--accent); font-size: 12px; font-style: normal; font-weight: 700; }
 
+/* ------------------------------------------------------------ grocery list */
+.shop-for { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 14px; }
+.shop-for label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 14px; }
+.shop-for input { min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 16px; font-weight: 400; }
+.shop-for input[type="number"] { width: 110px; }
+.shop-for .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.shop-range { margin-bottom: 14px; }
+.aisles { columns: 2; column-gap: 32px; margin-bottom: 12px; }
+.aisles section { break-inside: avoid; margin-bottom: 22px; }
+.shop { list-style: none; margin: 6px 0 0; padding: 0; }
+.shop label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.shop input { flex-shrink: 0; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.shop span { flex: 1; min-width: 0; }
+.shop small { display: block; color: var(--muted); }
+.shop b { max-width: 45%; text-align: right; }
+.shop .got { opacity: 0.6; }
+.shop .got span, .shop .got b { text-decoration: line-through; }
+
 /* ---------------------------------------------------------------- rankings */
 .stars { display: inline-flex; flex-shrink: 0; }
 .stars button { display: grid; place-items: center; width: 38px; height: 40px; padding: 0; border: 0; background: none; color: var(--muted); }
@@ -263,20 +281,24 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .day-row button > span { flex: 1; }
 
 /* ------------------------------------------------------------------ phones */
-@media (max-width: 820px) {
-  .app-shell { --gutter: 16px; }
+/* Six tabs need their own row on anything narrower than a wide window. */
+@media (max-width: 1140px) {
   .app-header { flex-wrap: wrap; }
   .header-end { margin-left: auto; }
   .app-header nav { order: 3; flex-basis: 100%; }
-  .app-header nav button { flex: 1; justify-content: center; padding: 0 6px; }
+  .app-header nav button { flex: 1; justify-content: center; padding: 0 6px; white-space: nowrap; }
+}
+@media (max-width: 820px) {
+  .app-shell { --gutter: 16px; }
+  .aisles { columns: 1; }
   .map-layout, .recipe-cols, .day-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .map-box { position: static; }
   .map { height: 320px; }
   .modal-in { padding: 12px 16px 18px; }
 }
 @media (max-width: 560px) {
-  .app-header nav { gap: 2px; }
-  .app-header nav button { padding: 0 4px; font-size: 13px; }
+  .app-header { row-gap: 8px; }
+  .app-header nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 4px; }
   .app-header nav svg { display: none; }
   .search { flex: 1 1 100%; order: 3; }
   /* No room for names: each planned meal is a dot, and tapping the day shows them. */

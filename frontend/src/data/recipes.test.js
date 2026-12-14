@@ -9,6 +9,7 @@ import { DEFAULT_GOAL, goalFrom, goalIn, progress, withFormula } from "../goal.j
 import { EAT_OUT } from "./eatout.js";
 import { ALL, groupFor, mealsIn, miles, pickPlaces, placeRecord } from "../nearby.js";
 import { rankings, ratingId, ratingOf } from "../ratings.js";
+import { asText, groceryList, isGot, SHOPPED } from "../grocery.js";
 import { monthGrid, iso, offPlan, SLOTS, tallyDay } from "../tally.js";
 
 const tracked = [...DAILY, ...LIMITS];
@@ -187,6 +188,30 @@ test("ratings are one per meal, ranked best first, and ask about meals already e
   assert.deepEqual(then.toRate, []);
   const full = ratingOf({ ...out, stage: 2, place: {} }, 3, 1);
   assert.ok(Object.keys(full).length <= 14 && Object.values(full).every((v) => v !== undefined));
+});
+
+test("the grocery list adds up the planned days and nothing else", () => {
+  for (const x of RECIPES) {
+    const one = groceryList([e("1", x.id, "Dinner")], byId, "2026-12-14", 1);
+    const bought = one.aisles.flatMap((a) => a.items);
+    for (const [, food] of x.ingredients) assert.ok(["water", "ice"].includes(food) || (SHOPPED.includes(food) && bought.some((i) => i.key === food)), x.id + food);
+    for (const i of bought) assert.ok(i.need > 0 && i.name && !/NaN|undefined|^0/.test(i.amount), x.id + i.key + i.amount);
+  }
+  const plan = [e("1", "chicken-fried-rice", "Dinner"), e("2", "lemon-herb-chicken", "Dinner", "2026-12-15"), e("3", "lemon-herb-chicken", "Dinner", "2026-12-16"), e("4", "boiled-eggs", "Snack", "2026-12-20"),
+    { id: "5", type: "restaurant", refId: "limas", meal: "White rice with your own chicken", title: "x", date: "2026-12-15", slot: "Lunch" }, e("6", "o", "Lunch", "2026-12-15"), e("7", "gone", "Lunch", "2026-12-15")];
+  const own = { id: "o", custom: true, title: "Mine", ingredients: ["2 carrots"] };
+  const l = groceryList(plan, (id) => (id === "o" ? own : byId(id)), "2026-12-14", 3);
+  const get = (k) => l.aisles.flatMap((a) => a.items).find((i) => i.key === k);
+  assert.equal(l.to, "2026-12-16");
+  assert.equal(get("chicken").amount, "1 lb 8 oz (680 g)");
+  assert.equal(get("rice").amount, "1 1/2 cups dry");
+  assert.equal(get("egg").amount, "1");
+  assert.deepEqual(get("lemon").meals, ["Chicken Fried Rice", "Lemon Herb Chicken and Rice x2"]);
+  assert.deepEqual([l.cooking, l.eatingOut, l.own.length], [4, 1, 1]);
+  assert.match(asText(l), /Mine\n- 2 carrots/);
+  const tick = { "got-chicken": { need: 680, from: "2026-12-14", to: "2026-12-16" } };
+  assert.ok(isGot(tick, get("chicken"), "2026-12-14", "2026-12-16") && isGot(tick, get("chicken"), "2026-12-15", "2026-12-16"));
+  assert.ok(!isGot(tick, get("chicken"), "2026-12-14", "2026-12-17") && !isGot(tick, { key: "chicken", need: 850 }, "2026-12-14", "2026-12-16"));
 });
 
 test("month grid starts on Sunday and covers the month", () => {
