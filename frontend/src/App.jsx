@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, House, Link2, MapPin, Utensils, X } from "lucide-react";
+import { CalendarDays, House, Link2, MapPin, Utensils, X } from "lucide-react";
 import { ThemeSwitcher, useTheme } from "./theme.jsx";
 import { canShare, clearError, familyLink, useStore } from "./store.js";
 import { recipeById } from "./data/recipes.js";
@@ -14,9 +14,9 @@ import MapPage from "./MapPage.jsx";
 import CalendarPage, { bySlot, DayModal, DayTally, entryTitle } from "./CalendarPage.jsx";
 
 const TABS = [
-  { key: "menu", label: "Menu", icon: Utensils, text: "Meals, smoothies and snacks that fit his current stage, plus your own recipes" },
-  { key: "map", label: "Map", icon: MapPin, text: "Find restaurants near you, and plain meals to ask for" },
-  { key: "calendar", label: "Calendar", icon: CalendarDays, text: "Plan each day, open the recipes and see what's left to reach the daily goal" },
+  { key: "menu", label: "Menu", icon: Utensils },
+  { key: "map", label: "Map", icon: MapPin },
+  { key: "calendar", label: "Calendar", icon: CalendarDays },
 ];
 
 const readTab = () => {
@@ -97,14 +97,6 @@ export default function App() {
           <div className="page">
             <div className="page-head"><h1>Dashboard</h1></div>
             <StageBox today={today} calls={data.calls} />
-            <div className="dash">
-              {TABS.map(({ key, label, icon: Icon, text }, i) => (
-                <button key={key} className="dashboard-card" style={{ animationDelay: `${80 + i * 80}ms` }} onClick={() => nav(key)}>
-                  <span className="top"><Icon className="dashboard-card-icon" size={22} /><ChevronRight className="dashboard-card-arrow" size={18} /></span>
-                  <span><b>{label}</b><small>{text}</small></span>
-                </button>
-              ))}
-            </div>
             <section className="today-box">
               <div className="page-head"><h2>{longDate(new Date())}</h2><button className="btn" onClick={() => setDay(today)}>Open today</button></div>
               <div className="day-cols">
