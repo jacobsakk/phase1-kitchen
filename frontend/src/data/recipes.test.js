@@ -73,6 +73,7 @@ test("every ingredient has nutrition and the totals are sensible", () => {
     if (x.counts.chicken === 170) assert.ok(n.protein >= 38, x.id);
   }
   assert.deepEqual(nutritionOf(byId("boiled-eggs")), { kcal: 180, protein: 13 });
+  assert.deepEqual(nutritionOf(byId("food-banana")), { kcal: 105, protein: 1 });
   assert.equal(nutritionOf({ custom: true, ingredients: [] }), null);
 });
 
