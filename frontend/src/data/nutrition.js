@@ -17,7 +17,7 @@ const PER_100G = {
 export const PIECE = { egg: 50, potato: 170, apple: 161, banana: 118, strawberry: 12, melon: 69, avocado: 200, tomato: 123, cucumber: 280, carrot: 61, lettuce: 10, onion: 110, bread: 40, almonds: 1.2, walnuts: 2, sweetPotato: 130, zucchini: 196, mushroom: 18, broccoli: 11, cauliflower: 13, pear: 178, peach: 150, kiwi: 69, blueberry: 1.4, redPepper: 119 };
 export const CUP = { rice: 185, riceCooked: 158, riceFlour: 158, spinach: 30, wheatFlour: 120, oats: 80, quinoa: 170, lentils: 198, chickpeas: 164, blackBeans: 172, yogurt: 245, mango: 165 };
 export const TBSP = { oliveOil: 13.5, honey: 21, lemon: 15, onion: 10, tahini: 15, cocoa: 5 };
-// Too little to matter in the amounts used. Formula isn't here because the serving is set by the dietitian.
+// Too little to matter in the amounts used.
 export const UNCOUNTED = ["salt", "pepper", "paprika", "cinnamon", "cumin", "turmeric", "mint", "oregano", "coriander", "rosemary", "basil", "thyme", "dill", "parsley", "ginger", "scallion", "water", "ice", "bakingPowder"];
 
 const number = (t) => {
@@ -41,20 +41,22 @@ export function grams(amount, food) {
 // or just the rice at a place that can only do sides. No restaurant here publishes numbers for a plain plate.
 export const eatOutEstimate = (place) => (place.tier === "side" ? { kcal: 210, protein: 4 } : { kcal: 490, protein: 42 });
 
-// { kcal, protein, formula } for one serving: kcal and protein leave out formula, and formula is how many servings of it
-// go in, or null for one of your own recipes with no numbers entered.
+// { kcal, protein } for one serving, or null for one of your own recipes with no numbers entered. Recipes saved back when
+// formula was entered apart (250 calories and 9 g protein a serving) keep those calories.
 export function nutritionOf(recipe) {
-  if (recipe.custom) return recipe.kcal == null && recipe.protein == null && !recipe.formula ? null : { kcal: recipe.kcal ?? null, protein: recipe.protein ?? null, formula: recipe.formula || 0 };
+  if (recipe.custom) {
+    const f = recipe.formula || 0;
+    if (recipe.kcal == null && recipe.protein == null && !f) return null;
+    return { kcal: f ? (recipe.kcal ?? 0) + f * 250 : recipe.kcal ?? null, protein: f ? (recipe.protein ?? 0) + f * 9 : recipe.protein ?? null };
+  }
   let kcal = 0;
   let protein = 0;
-  let formula = 0;
   for (const [amount, food] of recipe.ingredients) {
-    if (food === "formula") formula += Number(amount.match(/^\d+/)[0]);
-    if (food === "formula" || UNCOUNTED.includes(food)) continue;
+    if (UNCOUNTED.includes(food)) continue;
     const key = food === "rice" && /cooked/.test(amount) ? "riceCooked" : food;
     const g = grams(amount, key) / 100;
     kcal += g * PER_100G[key][0];
     protein += g * PER_100G[key][1];
   }
-  return { kcal: Math.round(kcal / 10) * 10, protein: Math.round(protein), formula };
+  return { kcal: Math.round(kcal / 10) * 10, protein: Math.round(protein) };
 }

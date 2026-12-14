@@ -20,11 +20,11 @@ const round = (n) => Math.round(n * 10) / 10;
 export function entryNutrition(e, recipeOf) {
   if (e.type === "recipe") return recipeOf(e.refId) ? nutritionOf(recipeOf(e.refId)) : null;
   // A meal picked or typed in has its own numbers, and may have been left without them.
-  if (e.meal) return { kcal: e.kcal ?? null, protein: e.protein ?? null, formula: 0 };
+  if (e.meal) return { kcal: e.kcal ?? null, protein: e.protein ?? null };
   const place = placeOf(e);
   if (!place) return null;
   const guess = eatOutEstimate(place);
-  return { kcal: e.kcal ?? guess.kcal, protein: e.protein ?? guess.protein, formula: 0 };
+  return { kcal: e.kcal ?? guess.kcal, protein: e.protein ?? guess.protein };
 }
 
 // What an entry uses of the foods that have a daily amount, or null when nobody knows.
@@ -42,19 +42,22 @@ export function tallyDay(entries, date, recipeOf, stage = 1) {
   const total = {};
   const bySlot = {};
   let uncounted = 0;
-  // kcal and protein leave out formula, which is counted in servings; noNumbers is how many planned meals have a number missing.
-  const nutrition = { kcal: 0, protein: 0, noNumbers: 0, formula: 0 };
+  // shakeKcal and shakeProtein are the part that comes from shakes; noNumbers is how many planned meals have a number missing.
+  const nutrition = { kcal: 0, protein: 0, noNumbers: 0, shakeKcal: 0, shakeProtein: 0 };
   // The same sums for only the meals confirmed as eaten.
-  const eaten = { kcal: 0, protein: 0, formula: 0, count: 0 };
+  const eaten = { kcal: 0, protein: 0, count: 0 };
   for (const e of day) {
     const counts = countsOf(e, recipeOf);
     const n = entryNutrition(e, recipeOf);
     nutrition.kcal += n?.kcal ?? 0;
     nutrition.protein += n?.protein ?? 0;
-    nutrition.formula += n?.formula ?? 0;
+    if (e.slot === "Smoothie" || (e.type === "recipe" && recipeOf(e.refId)?.section === "smoothies")) {
+      nutrition.shakeKcal += n?.kcal ?? 0;
+      nutrition.shakeProtein += n?.protein ?? 0;
+    }
     if (e.eaten) {
       eaten.count += 1;
-      for (const k of ["kcal", "protein", "formula"]) eaten[k] += n?.[k] ?? 0;
+      for (const k of ["kcal", "protein"]) eaten[k] += n?.[k] ?? 0;
     }
     if (n?.kcal == null || n?.protein == null) nutrition.noNumbers += 1;
     if (!counts) { uncounted += 1; continue; }

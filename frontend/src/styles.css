@@ -145,7 +145,7 @@ button.chip.on { background: var(--accent-bg); }
 .goal-row small { color: var(--muted); }
 .meter { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface); }
 .meter i { background: var(--ok); }
-.meter i.formula { background: var(--gold); }
+.meter i.shakes { background: var(--gold); }
 .recipe-cols + .hint, .counts-line + .hint { margin-top: 10px; }
 
 /* ----------------------------------------------------------------- dialogs */

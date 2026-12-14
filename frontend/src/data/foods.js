@@ -41,7 +41,6 @@ const FIRST = {
   honey: "Honey",
   water: "Water",
   ice: "Ice",
-  formula: "Prescribed formula, mixed as directed",
   orgain: "Orgain unflavored protein powder",
 };
 

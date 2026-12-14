@@ -5,7 +5,7 @@ import { mealOf, MEALS, RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
 import { addDays, DEFAULT_DATES, opensOn, stageInfo, stageOn } from "../stage.js";
-import { DEFAULT_GOAL, goalFrom, goalIn, progress, withFormula } from "../goal.js";
+import { DEFAULT_GOAL, goalFrom, goalIn, progress } from "../goal.js";
 import { EAT_OUT } from "./eatout.js";
 import { ALL, groupFor, mealsIn, miles, pickPlaces, placeRecord } from "../nearby.js";
 import { rankings, ratingId, ratingOf } from "../ratings.js";
@@ -65,14 +65,14 @@ test("off-plan words are caught without flagging allowed foods", () => {
 test("every ingredient has nutrition and the totals are sensible", () => {
   for (const x of RECIPES) {
     for (const [amount, food] of x.ingredients) {
-      if (food === "formula" || UNCOUNTED.includes(food)) continue;
+      if (UNCOUNTED.includes(food)) continue;
       assert.ok(grams(amount, food) > 0 || /cooked/.test(amount), `${x.id}: ${amount} ${food}`);
     }
     const n = nutritionOf(x);
-    assert.ok((n.kcal > 20 || n.formula) && n.kcal < 1100 && n.protein >= 0 && n.protein < 70, `${x.id}: ${JSON.stringify(n)}`);
+    assert.ok(n.kcal > 20 && n.kcal < 1100 && n.protein >= 0 && n.protein < 70, `${x.id}: ${JSON.stringify(n)}`);
     if (x.counts.chicken === 170) assert.ok(n.protein >= 38, x.id);
   }
-  assert.deepEqual(nutritionOf(byId("boiled-eggs")), { kcal: 180, protein: 13, formula: 0 });
+  assert.deepEqual(nutritionOf(byId("boiled-eggs")), { kcal: 180, protein: 13 });
   assert.equal(nutritionOf({ custom: true, ingredients: [] }), null);
 });
 
@@ -81,26 +81,24 @@ test("a day adds up, and own recipes without numbers are reported", () => {
   const t = tallyDay([e("1", "boiled-eggs", "Snack"), e("2", "o", "Lunch"), e("3", "strawberry-banana", "Smoothie")], "2026-12-14", (id) => (id === "o" ? own : byId(id)));
   assert.equal(t.nutrition.kcal, 280 + nutritionOf(byId("strawberry-banana")).kcal);
   assert.equal(t.nutrition.noNumbers, 1);
-  assert.equal(t.nutrition.formula, 0);
+  assert.equal(t.nutrition.shakeKcal, nutritionOf(byId("strawberry-banana")).kcal);
 });
 
-test("formula counts only when its smoothie is planned", () => {
+test("shakes are about half of the day, and two power shakes get there", () => {
   assert.deepEqual(goalFrom({}), DEFAULT_GOAL);
-  assert.equal(goalFrom({ "daily-goal": { id: "daily-goal", kcal: 2000 } }).kcal, 2000);
-  const at = (kcal, protein, formula) => progress(DEFAULT_GOAL, { kcal, protein, formula });
-  assert.equal(at(0, 0, 0).kcal, 0);
+  const goal = goalIn({}, 1);
+  const at = (kcal, protein, shakeKcal) => progress(goal, { kcal, protein, shakeKcal });
   assert.equal(at(0, 0, 0).kcalLeft, 2400);
-  assert.equal(at(0, 0, 0).next, "Add about 2 more meals and 5 formula shakes");
-  assert.equal(at(0, 0, 2).kcal, 500);
-  assert.equal(at(650, 45, 4).next, "Add about 1 more meal and 1 formula shake");
-  assert.equal(at(1000, 45, 5).next, "Add a snack");
-  assert.equal(at(1200, 45, 5).next, "met");
-  assert.equal(at(1200, 45, 0).next, "Add about 5 more formula shakes");
-  assert.equal(at(2400, 90, 3).kcalLeft, 0);
-  assert.match(at(2400, 90, 3).next, /2 more formula shakes/);
-  const own = { custom: true, ingredients: [], formula: 2 };
-  assert.equal(withFormula(nutritionOf(own), DEFAULT_GOAL).kcal, 500);
-  assert.equal(nutritionOf(byId("melon-mint")).formula, 0);
+  assert.equal(at(0, 0, 0).next, "Add about 2 more meals and 2 power shakes");
+  assert.equal(at(1200, 45, 0).next, "Add about 2 more power shakes");
+  assert.equal(at(1100, 48, 1100).next, "Add about 2 more meals");
+  assert.equal(at(2250, 60, 1050).next, "Add a snack");
+  assert.equal(at(2400, 60, 1050).next, "met");
+  assert.equal(goalIn({ "daily-goal": { id: "daily-goal", kcal: 2000, protein: 60, formulaKcal: 700 } }, 1).shakeKcal, 1000);
+  assert.deepEqual(nutritionOf({ custom: true, ingredients: [], formula: 2 }), { kcal: 500, protein: 18 });
+  const two = tallyDay([e("1", "strawberry-banana-power", "Smoothie"), e("2", "green-power", "Breakfast")], "2026-12-14", byId);
+  assert.ok(two.nutrition.shakeKcal >= 1000 && two.nutrition.shakeKcal === two.nutrition.kcal);
+  assert.deepEqual(two.warnings, []);
 });
 
 test("restaurant meals count toward the goal, estimated or as entered", () => {
@@ -111,8 +109,8 @@ test("restaurant meals count toward the goal, estimated or as entered", () => {
 
 test("power shakes are high in calories", () => {
   const shakes = RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "orgain"));
-  assert.equal(shakes.length, 6);
-  for (const x of shakes) assert.ok(withFormula(nutritionOf(x), DEFAULT_GOAL).kcal >= 450, x.id);
+  assert.equal(shakes.length, 7);
+  for (const x of shakes) assert.ok(nutritionOf(x).kcal >= 450, x.id);
 });
 
 test("restaurant meals have numbers and count toward the day", () => {
@@ -152,7 +150,7 @@ test("listings are grouped, findable and sorted by distance", () => {
   assert.ok(Math.abs(miles([39, -76], [40, -76]) - 69) < 0.5);
 });
 
-test("the stage follows the dates, and so do the limits, formula and meals", () => {
+test("the stage follows the dates, and so do the limits, shakes and meals", () => {
   assert.equal(addDays("2026-12-13", 42), DEFAULT_DATES.two);
   assert.equal(addDays(DEFAULT_DATES.two, 42), DEFAULT_DATES.three);
   assert.deepEqual(["2026-12-13", "2027-01-23", "2027-01-24", "2027-03-06", "2027-03-07"].map((d) => stageOn(d, {})), [1, 1, 2, 2, 3]);
@@ -160,7 +158,7 @@ test("the stage follows the dates, and so do the limits, formula and meals", () 
   assert.deepEqual(stageInfo("2026-12-13", {}), { stage: 1, next: "2027-01-24", week: 1, weeks: 6, daysLeft: 42 });
   assert.equal(stageInfo("2027-01-23", {}).week, 6);
   assert.equal(stageInfo("2027-04-01", {}).next, null);
-  assert.deepEqual([1, 2, 3].map((s) => goalIn({}, s).formulaKcal), [1200, 600, 0]);
+  assert.deepEqual([1, 2, 3].map((s) => goalIn({}, s).shakeKcal), [1200, 600, 0]);
   assert.deepEqual([1, 2, 3].map((s) => opensOn(s, {})), ["", "2027-01-24", "2027-03-07"]);
   const on = (id, date, stage) => tallyDay([e("1", id, "Dinner", date)], date, byId, stage).warnings;
   assert.match(on("oatmeal-banana", "2026-12-14", 1).join(), /for stage 2/);
@@ -234,9 +232,8 @@ test("a confirmed meal counts as eaten, leaves the plan alone, and needs no shop
   assert.deepEqual(groceryList(plan, byId, "2026-12-14", 1).cooking, 1);
 });
 
-test("only the plain shake is made with formula", () => {
-  assert.deepEqual(RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "formula")).map((x) => x.id), ["plain-formula"]);
-  for (const x of RECIPES) if (x.id !== "plain-formula") assert.ok(!/formula/i.test(JSON.stringify(x)), x.id);
+test("no recipe mentions formula", () => {
+  for (const x of RECIPES) assert.ok(!/formula/i.test(JSON.stringify(x)), x.id);
 });
 
 test("month grid starts on Sunday and covers the month", () => {

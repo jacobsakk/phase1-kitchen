@@ -41,12 +41,12 @@ const AISLES = [
     rice: cups("rice", " dry"), riceNoodles: weight, pasta: weight, riceFlour: cups("riceFlour"), wheatFlour: cups("wheatFlour"), bread: (g) => many(up(g / PIECE.bread), "slice"),
     oats: cups("oats"), quinoa: cups("quinoa", " dry"), lentils: dried("lentils"), chickpeas: dried("chickpeas"), blackBeans: dried("blackBeans"),
     oliveOil: spoons("oliveOil"), honey: spoons("honey"), tahini: spoons("tahini"), cocoa: spoons("cocoa"), almonds: count("almonds"), walnuts: (g) => `${up(g / PIECE.walnuts)} halves`,
-    yogurt: cups("yogurt"), formula: (n) => many(n, "serving"), orgain: (g) => many(up(g / 18), "scoop"),
+    yogurt: cups("yogurt"), orgain: (g) => many(up(g / 18), "scoop"),
   }],
   ["Check you have", each(() => () => "", ["salt", "pepper", "paprika", "cinnamon", "cumin", "turmeric", "bakingPowder"])],
 ];
-// Counted by number, not weight, because they have no weight in nutrition.js.
-const BY_NUMBER = ["scallion", "formula"];
+// Counted by number, not weight, because it has no weight in nutrition.js.
+const BY_NUMBER = ["scallion"];
 const NO_AMOUNT = ["ginger", ...Object.keys(AISLES[2][1]), ...Object.keys(AISLES[4][1])];
 const NOT_BOUGHT = ["water", "ice"];
 export const SHOPPED = AISLES.flatMap(([, foods]) => Object.keys(foods));

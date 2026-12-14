@@ -107,7 +107,7 @@ export default function App() {
                 <div>
                   {todays.length === 0 && <p className="empty">Nothing planned for today.</p>}
                   <ul className="plain">{todays.map((e) => <li key={e.id}><small>{e.slot}</small>{entryTitle(e, recipeOf)}</li>)}</ul>
-                  <p className="hint">{STAGES[stage].formula}</p>
+                  <p className="hint">{STAGES[stage].shakes}</p>
                 </div>
                 <DayTally tally={tallyDay(entries, today, recipeOf, stage)} goal={goalIn(data.calls, stage)} />
               </div>
