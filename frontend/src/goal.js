@@ -1,9 +1,8 @@
 import { RECIPES } from "./data/recipes.js";
 import { nutritionOf } from "./data/nutrition.js";
 
-// Starting numbers until the family enters the care team's. Calories: USDA estimated needs, moderately active.
-// Protein: the RDA.
-export const DEFAULT_GOAL = { kcal: 2400, protein: 52 };
+// Starting numbers until the family enters the care team's. Calories: the family's usual daily average. Protein: the RDA.
+export const DEFAULT_GOAL = { kcal: 1500, protein: 52 };
 // Kept with the restaurant call notes because that list already syncs; no restaurant has this id.
 export const GOAL_ID = "daily-goal";
 export const goalFrom = (calls) => ({ ...DEFAULT_GOAL, ...calls[GOAL_ID] });

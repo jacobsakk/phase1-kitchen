@@ -96,7 +96,8 @@ test("a day adds up, and own recipes without numbers are reported", () => {
 
 test("shakes are about half of the day, and two power shakes get there", () => {
   assert.deepEqual(goalFrom({}), DEFAULT_GOAL);
-  const goal = goalIn({}, 1);
+  assert.equal(DEFAULT_GOAL.kcal, 1500);
+  const goal = goalIn({ "daily-goal": { id: "daily-goal", kcal: 2400 } }, 1);
   const at = (kcal, protein, shakeKcal) => progress(goal, { kcal, protein, shakeKcal });
   assert.equal(at(0, 0, 0).kcalLeft, 2400);
   assert.equal(at(0, 0, 0).next, "Add about 2 more meals and 2 power shakes");
@@ -168,7 +169,7 @@ test("the stage follows the dates, and so do the limits, shakes and meals", () =
   assert.deepEqual(stageInfo("2026-12-13", {}), { stage: 1, next: "2027-01-24", week: 1, weeks: 6, daysLeft: 42 });
   assert.equal(stageInfo("2027-01-23", {}).week, 6);
   assert.equal(stageInfo("2027-04-01", {}).next, null);
-  assert.deepEqual([1, 2, 3].map((s) => goalIn({}, s).shakeKcal), [1200, 600, 0]);
+  assert.deepEqual([1, 2, 3].map((s) => goalIn({}, s).shakeKcal), [750, 375, 0]);
   assert.deepEqual([1, 2, 3].map((s) => opensOn(s, {})), ["", "2027-01-24", "2027-03-07"]);
   const on = (id, date, stage) => tallyDay([e("1", id, "Dinner", date)], date, byId, stage).warnings;
   assert.match(on("oatmeal-banana", "2026-12-14", 1).join(), /for stage 2/);
