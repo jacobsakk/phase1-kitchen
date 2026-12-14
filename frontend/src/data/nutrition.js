@@ -58,6 +58,5 @@ export function nutritionOf(recipe) {
     kcal += g * PER_100G[key][0];
     protein += g * PER_100G[key][1];
   }
-  // Single foods show their exact calories; recipes round to the nearest 10.
-  return { kcal: recipe.section === "foods" ? Math.round(kcal) : Math.round(kcal / 10) * 10, protein: Math.round(protein) };
+  return { kcal: Math.round(kcal / 10) * 10, protein: Math.round(protein) };
 }
