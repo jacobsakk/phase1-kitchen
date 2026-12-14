@@ -1,6 +1,6 @@
 import { DAILY, LIMITS } from "./data/foods.js";
 import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
-import { restaurantById } from "./data/restaurants.js";
+import { placeOf } from "./nearby.js";
 
 export const pad = (n) => String(n).padStart(2, "0");
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -19,14 +19,23 @@ const round = (n) => Math.round(n * 10) / 10;
 // Calories and protein for something on the calendar. Restaurant meals use the numbers saved with them, or an estimate.
 export function entryNutrition(e, recipeOf) {
   if (e.type === "recipe") return recipeOf(e.refId) ? nutritionOf(recipeOf(e.refId)) : null;
-  const place = restaurantById[e.refId];
+  // A meal picked or typed in has its own numbers, and may have been left without them.
+  if (e.meal) return { kcal: e.kcal ?? null, protein: e.protein ?? null, formula: 0 };
+  const place = placeOf(e);
   if (!place) return null;
   const guess = eatOutEstimate(place);
   return { kcal: e.kcal ?? guess.kcal, protein: e.protein ?? guess.protein, formula: 0 };
 }
 
+// What an entry uses of the foods that have a daily amount, or null when nobody knows.
+function countsOf(e, recipeOf) {
+  if (e.type !== "recipe") return e.counts || null;
+  const rec = recipeOf(e.refId);
+  return rec ? rec.counts || {} : null;
+}
+
 // Adds up a day's planned recipes against the daily amounts. `recipeOf` finds a recipe by id (built-in or your own).
-// Restaurant meals can't be counted toward the every-day foods, so `uncounted` says how many there are.
+// `uncounted` is how many meals can't be counted toward the every-day foods, such as one typed in at a restaurant.
 export function tallyDay(entries, date, recipeOf) {
   const day = entries.filter((e) => e.date === date);
   const total = {};
@@ -35,14 +44,14 @@ export function tallyDay(entries, date, recipeOf) {
   // kcal and protein leave out formula, which is counted in servings; noNumbers is how many planned meals have a number missing.
   const nutrition = { kcal: 0, protein: 0, noNumbers: 0, formula: 0 };
   for (const e of day) {
-    const rec = e.type === "recipe" ? recipeOf(e.refId) : null;
+    const counts = countsOf(e, recipeOf);
     const n = entryNutrition(e, recipeOf);
     nutrition.kcal += n?.kcal ?? 0;
     nutrition.protein += n?.protein ?? 0;
     nutrition.formula += n?.formula ?? 0;
     if (n?.kcal == null || n?.protein == null) nutrition.noNumbers += 1;
-    if (!rec) { uncounted += 1; continue; }
-    for (const [k, v] of Object.entries(rec.counts || {})) {
+    if (!counts) { uncounted += 1; continue; }
+    for (const [k, v] of Object.entries(counts)) {
       total[k] = (total[k] || 0) + v;
       // Snacks and smoothies are separate sittings, so only breakfast, lunch and dinner are grouped.
       const sitting = e.slot === "Snack" || e.slot === "Smoothie" ? e.id : e.slot;
@@ -62,7 +71,7 @@ export function tallyDay(entries, date, recipeOf) {
     const d = fromIso(date);
     const from = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()));
     const to = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay() + 6));
-    const fish = entries.filter((e) => e.type === "recipe" && e.date >= from && e.date <= to && recipeOf(e.refId)?.counts?.fish).length;
+    const fish = entries.filter((e) => e.date >= from && e.date <= to && countsOf(e, recipeOf)?.fish).length;
     if (fish > 1) warnings.push("Fish is planned more than once this week. The limit is once a week.");
   }
   // Fish stands in for that day's chicken.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, Check, ChevronRight, MapPin, Plus, Trash2, TriangleAlert, Utensils } from "lucide-react";
-import { restaurantById } from "./data/restaurants.js";
+import { placeOf } from "./nearby.js";
 import { Modal, MonthNav, longDate } from "./ui.jsx";
 import { fromIso, iso, monthGrid, entryNutrition, SLOTS, tallyDay } from "./tally.js";
 import { EatOutNumbers, Nutrition, RecipeBody } from "./RecipeViews.jsx";
@@ -85,7 +85,7 @@ export function DayTally({ tally, goal }) {
         ))}
       </ul>
       {tally.warnings.map((w) => <p key={w} className="warn"><TriangleAlert size={16} /><span>{w}</span></p>)}
-      {tally.uncounted > 0 && <p className="hint">{tally.uncounted === 1 ? "1 restaurant meal isn't" : `${tally.uncounted} restaurant meals aren't`} counted in the every-day foods.</p>}
+      {tally.uncounted > 0 && <p className="hint">{tally.uncounted === 1 ? "1 meal isn't" : `${tally.uncounted} meals aren't`} counted in the every-day foods.</p>}
     </div>
   );
 }
@@ -97,7 +97,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
   const day = longDate(fromIso(date));
 
   if (entry) {
-    const item = entry.type === "recipe" ? recipeOf(entry.refId) : restaurantById[entry.refId];
+    const item = entry.type === "recipe" ? recipeOf(entry.refId) : placeOf(entry);
     return (
       <Modal key="meal" title={entryTitle(entry, recipeOf)} onClose={onClose} wide>
         <button className="btn back" onClick={() => setOpenId(null)}><ArrowLeft size={15} /> {day}</button>

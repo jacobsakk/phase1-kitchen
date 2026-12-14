@@ -13,7 +13,7 @@ import CalendarPage, { bySlot, DayModal, DayTally, entryTitle } from "./Calendar
 
 const TABS = [
   { key: "menu", label: "Menu", icon: Utensils, text: "Meals, smoothies and snacks that fit Phase 1, plus your own recipes" },
-  { key: "map", label: "Map", icon: MapPin, text: "Restaurants near 21228 to call, and what to ask for" },
+  { key: "map", label: "Map", icon: MapPin, text: "Find restaurants near you, and plain meals to ask for" },
   { key: "calendar", label: "Calendar", icon: CalendarDays, text: "Plan each day, open the recipes and see what's left to reach the daily goal" },
 ];
 
@@ -57,7 +57,7 @@ export default function App() {
       window.prompt("Copy this family link:", familyLink());
     }
   };
-  const add = (item, type) => setAdding({ item, type });
+  const add = (item, type, meal) => setAdding({ item, type, meal });
   const today = iso(new Date());
   const todays = entries.filter((e) => e.date === today).sort(bySlot);
 

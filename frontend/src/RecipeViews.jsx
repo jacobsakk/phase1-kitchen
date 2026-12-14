@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { CalendarPlus, Clock, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { ASK_FIRST, DAILY, FOODS, LIMITS } from "./data/foods.js";
-import { eatOutEstimate, nutritionOf } from "./data/nutrition.js";
+import { EAT_OUT } from "./data/eatout.js";
+import { nutritionOf } from "./data/nutrition.js";
+import { placeRecord } from "./nearby.js";
 import { SECTIONS } from "./data/recipes.js";
 import { DayPicker, Modal } from "./ui.jsx";
 import { offPlan, SLOTS } from "./tally.js";
@@ -106,40 +108,62 @@ export function EatOutNumbers({ numbers, onChange }) {
   return (
     <>
       <div className="row numbers">
-        <label>Calories<input type="number" min="0" max="9999" step="any" defaultValue={numbers.kcal} onChange={put("kcal")} /></label>
-        <label>Protein in grams<input type="number" min="0" max="999" step="any" defaultValue={numbers.protein} onChange={put("protein")} /></label>
+        <label>Calories<input type="number" min="0" max="9999" step="any" defaultValue={numbers.kcal ?? ""} onChange={put("kcal")} /></label>
+        <label>Protein in grams<input type="number" min="0" max="999" step="any" defaultValue={numbers.protein ?? ""} onChange={put("protein")} /></label>
       </div>
-      <p className="hint">These start as a rough guess for a plain plate, not the restaurant's numbers. Change them to match what's ordered.</p>
+      <p className="hint">Change these to match what's really served. Some restaurants list calories on the menu or website.</p>
     </>
   );
 }
 
 // Put a recipe or a restaurant on one or more days.
-export function AddModal({ item, type, day, onClose, onAdded }) {
+export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const [days, setDays] = useState(day ? [day] : []);
   const [slot, setSlot] = useState(slotFor(item));
   const toggle = (d) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
   const title = item.title || item.name;
   const eatOut = type === "restaurant";
-  const [numbers, setNumbers] = useState(eatOut ? eatOutEstimate(item) : {});
+  // The meal's key in EAT_OUT, or "other" for one typed in.
+  const [pick, setPick] = useState(first || "other");
+  const [typed, setTyped] = useState("");
+  const numbersFor = (k) => (EAT_OUT[k] ? { kcal: EAT_OUT[k].kcal, protein: EAT_OUT[k].protein } : {});
+  const [numbers, setNumbers] = useState(numbersFor(pick));
+  const choose = (k) => { setPick(k); setNumbers(numbersFor(k)); };
+  const meal = eatOut ? EAT_OUT[pick] : null;
+  const mealName = meal ? meal.name : typed.trim();
   const add = () => {
-    days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, title, at: Date.now(), ...numbers }));
-    onAdded(days, title);
+    const order = eatOut
+      ? { title: `${mealName}, ${item.name}`, meal: mealName, kcal: numbers.kcal ?? null, protein: numbers.protein ?? null, ...(meal && { counts: meal.counts }), ...(item.live && { place: placeRecord(item) }) }
+      : { title };
+    days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, at: Date.now(), ...order }));
+    onAdded(days, order.title);
   };
   return (
-    <Modal title={`Add ${title}`} onClose={onClose}>
+    <Modal title={eatOut ? `Add a meal from ${title}` : `Add ${title}`} onClose={onClose}>
+      {eatOut && (
+        <fieldset className="orders">
+          <legend>What will he order?</legend>
+          {[...item.meals, "other"].map((k) => (
+            <label key={k}>
+              <input type="radio" name="order" checked={pick === k} onChange={() => choose(k)} />
+              <span>{EAT_OUT[k] ? <>{EAT_OUT[k].name}<small>{EAT_OUT[k].kcal} cal, {EAT_OUT[k].protein} g protein</small></> : "Something else"}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {eatOut && !meal && <div className="numbers"><label>What is it?<input maxLength={80} value={typed} onChange={(e) => setTyped(e.target.value)} /></label></div>}
+      {eatOut && <EatOutNumbers key={pick} numbers={numbers} onChange={setNumbers} />}
       <fieldset className="chips">
-        <legend>Which meal?</legend>
+        <legend>Which meal of the day?</legend>
         {SLOTS.map((s) => (
           <label key={s} className={`chip${slot === s ? " on" : ""}`}><input type="radio" name="slot" checked={slot === s} onChange={() => setSlot(s)} />{s}</label>
         ))}
       </fieldset>
-      {eatOut && <EatOutNumbers numbers={numbers} onChange={setNumbers} />}
       <p className="label">Which days? Pick as many as you like.</p>
       <DayPicker picked={days} onToggle={toggle} />
       <div className="actions">
-        <button className="btn primary" disabled={!days.length} onClick={add}>
-          {days.length > 1 ? `Add to ${days.length} days` : days.length ? "Add to calendar" : "Pick a day"}
+        <button className="btn primary" disabled={!days.length || (eatOut && !mealName)} onClick={add}>
+          {days.length > 1 ? `Add to ${days.length} days` : !days.length ? "Pick a day" : eatOut && !mealName ? "Type the meal" : "Add to calendar"}
         </button>
       </div>
     </Modal>

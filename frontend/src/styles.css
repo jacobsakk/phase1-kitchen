@@ -194,7 +194,20 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .count-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; align-items: end; }
 
+.orders { margin: 0 0 14px; padding: 0; border: 0; }
+.orders legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.orders label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.orders input { flex-shrink: 0; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.orders small, .meals small { display: block; color: var(--muted); }
+.numbers { margin-bottom: 12px; }
+
 /* --------------------------------------------------------------------- map */
+.meals { list-style: none; margin: 0 0 14px; padding: 0; }
+.meals li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.meals .btn { flex-shrink: 0; }
+.near { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin-bottom: 10px; }
+.near input { flex: 1 1 220px; min-width: 0; max-width: 420px; }
+.near input, .near select { min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 16px; }
 .map-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 16px; }
 .map-box { position: sticky; top: 16px; }
 .map { height: min(620px, calc(100vh - 130px)); border: 1px solid var(--line); border-radius: 8px; z-index: 0; font-family: inherit; }

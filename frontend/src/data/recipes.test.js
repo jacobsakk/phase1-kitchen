@@ -5,6 +5,8 @@ import { RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
 import { DEFAULT_GOAL, goalFrom, progress, withFormula } from "../goal.js";
+import { EAT_OUT } from "./eatout.js";
+import { ALL, groupFor, miles, pickPlaces, placeRecord } from "../nearby.js";
 import { monthGrid, iso, offPlan, tallyDay } from "../tally.js";
 
 const tracked = [...DAILY, ...LIMITS];
@@ -104,6 +106,39 @@ test("power shakes are high in calories and say to ask first", () => {
   assert.equal(shakes.length, 6);
   for (const x of shakes) assert.ok(withFormula(nutritionOf(x), DEFAULT_GOAL).kcal >= 500, x.id);
   assert.ok(ASK_FIRST.orgain);
+});
+
+test("restaurant meals have numbers and count toward the day", () => {
+  for (const r of RESTAURANTS) for (const k of r.meals) assert.ok(EAT_OUT[k], r.id + k);
+  for (const [k, m] of Object.entries(EAT_OUT)) assert.ok(m.kcal >= 60 && m.kcal < 700 && m.protein > 0 && m.portion, k);
+  const day = (x) => tallyDay([{ id: "1", type: "restaurant", refId: "osm-n1", date: "2026-12-14", slot: "Lunch", ...x }], "2026-12-14", byId);
+  const picked = day({ meal: "x", kcal: 470, protein: 51, counts: EAT_OUT.chickenEggs.counts });
+  assert.equal(picked.nutrition.kcal, 470);
+  assert.equal(picked.uncounted, 0);
+  assert.ok(picked.daily.find((d) => d.key === "egg").done);
+  const typed = day({ meal: "Soup", kcal: null, protein: null });
+  assert.equal(typed.uncounted, 1);
+  assert.equal(typed.nutrition.noNumbers, 1);
+});
+
+test("listings are grouped, findable and sorted by distance", () => {
+  assert.equal(groupFor("Joe's Diner", "diner"), "breakfast");
+  assert.equal(groupFor("Panda Express", "chinese"), "rice");
+  assert.equal(groupFor("The Harbor", "seafood"), "fish");
+  assert.equal(groupFor("Mezeh Mediterranean Grill", "mediterranean"), "mezeh");
+  assert.equal(groupFor("Tony's", "pizza"), null);
+  assert.equal(new Set(ALL.map((p) => p.id)).size, ALL.length);
+  assert.equal(ALL.filter((p) => /mezeh/i.test(p.name)).length, 1);
+  for (const p of ALL) {
+    assert.ok(TIERS[p.tier] && p.meals.every((k) => EAT_OUT[k]), p.id);
+    for (const v of Object.values(placeRecord(p))) if (p.live) assert.notEqual(v, undefined);
+  }
+  assert.equal(pickPlaces({ me: null, range: 5, words: "" }).length, RESTAURANTS.length);
+  assert.ok(pickPlaces({ me: null, range: 5, words: "ellicott" }).length > 10);
+  const close = pickPlaces({ me: [39.251, -76.815], range: 2, words: "" });
+  assert.ok(close.some((p) => p.id === "mezeh") && close.every((p) => p.away <= 2));
+  assert.equal(pickPlaces({ me: [34, -118], range: 10, words: "" }).length, 0);
+  assert.ok(Math.abs(miles([39, -76], [40, -76]) - 69) < 0.5);
 });
 
 test("month grid starts on Sunday and covers the month", () => {
