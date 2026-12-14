@@ -1,5 +1,5 @@
 // The allowed foods. These are stage 1 (Phase 1 on the diet sheets); STAGE_FOODS below adds the later ones. Recipes can only use foods in this list (recipes.test.js checks it), so a recipe
-// with something off the list can't slip in. The one exception is in ASK_FIRST. Where the sheets disagree, the stricter one wins.
+// with something off the list can't slip in. The one exception is orgain, which the family chose. Where the sheets disagree, the stricter one wins.
 const FIRST = {
   chicken: "Fresh skinless chicken breast",
   fish: "Fresh lean white fish (cod, haddock, tilapia or flounder)",
@@ -66,11 +66,6 @@ export const stageOfFood = (k) => (STAGE_FOODS[3][k] ? 3 : STAGE_FOODS[2][k] ? 2
 export const COUNTS_AS = {
   blueberry: "strawberry", wheatFlour: "bread", pasta: "bread", lentils: "legumes", chickpeas: "legumes", blackBeans: "legumes", almonds: "nuts", walnuts: "nuts",
   zucchini: "veg", mushroom: "veg", broccoli: "veg", cauliflower: "veg", pear: "fruit2", peach: "fruit2", kiwi: "fruit2", salmon: "fish", shrimp: "fish",
-};
-
-// Used because the family chose it, but not on the lists, so every recipe with it says why to ask first.
-export const ASK_FIRST = {
-  orgain: "Orgain powder isn't on the diet sheets' food lists. Its label lists pea protein, brown rice protein and chia, and stage 1 leaves out peas and other legumes. Ask the dietitian before using it.",
 };
 
 // Foods to eat every day. `need` is the daily target; `max` is set where the sheet gives a fixed number.

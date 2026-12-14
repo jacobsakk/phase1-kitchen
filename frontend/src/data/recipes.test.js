@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ASK_FIRST, COUNTS_AS, DAILY, FOODS, LIMITS, limitsIn, stageOfFood } from "./foods.js";
+import { COUNTS_AS, DAILY, FOODS, LIMITS, limitsIn, stageOfFood } from "./foods.js";
 import { mealOf, MEALS, RECIPES, SECTIONS } from "./recipes.js";
 import { grams, nutritionOf, UNCOUNTED } from "./nutrition.js";
 import { RESTAURANTS, TIERS } from "./restaurants.js";
@@ -109,11 +109,10 @@ test("restaurant meals count toward the goal, estimated or as entered", () => {
   assert.equal(out({ kcal: 600, protein: 50 }).protein, 50);
 });
 
-test("power shakes are high in calories and say to ask first", () => {
+test("power shakes are high in calories", () => {
   const shakes = RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "orgain"));
   assert.equal(shakes.length, 6);
   for (const x of shakes) assert.ok(withFormula(nutritionOf(x), DEFAULT_GOAL).kcal >= 450, x.id);
-  assert.ok(ASK_FIRST.orgain);
 });
 
 test("restaurant meals have numbers and count toward the day", () => {

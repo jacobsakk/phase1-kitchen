@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CalendarPlus, Clock, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { FOODS } from "./data/foods.js";
 import { mealOf, MEALS, RECIPES, SECTIONS } from "./data/recipes.js";
-import { askFirst, countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
+import { countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
 import { stageOn } from "./stage.js";
 import { iso } from "./tally.js";
 import { isOffMenu, putBackOnMenu, takeOffMenu } from "./store.js";
@@ -68,7 +68,7 @@ export default function MenuPage({ stage, own, calls, onAdd, onToast }) {
           <article key={r.id} className="card">
             <button className="card-open" onClick={() => setOpen(r.id)}>
               <h2>{r.title}</h2>
-              <span className="meta">{r.time ? <><Clock size={13} /> {r.time} min</> : null}{r.custom && <em>Yours</em>}{r.stage > 1 && <em>New in stage {r.stage}</em>}{askFirst(r).length > 0 && <em>Ask dietitian first</em>}</span>
+              <span className="meta">{r.time ? <><Clock size={13} /> {r.time} min</> : null}{r.custom && <em>Yours</em>}{r.stage > 1 && <em>New in stage {r.stage}</em>}</span>
               <Nutrition recipe={r} />
               <span className="blurb">{r.blurb}</span>
             </button>
