@@ -34,7 +34,7 @@ export function stageInfo(date, calls) {
 }
 
 export const STAGES = {
-  1: { formula: "Formula is half of the day's calories in stage 1. Add the formula smoothies you'll make so they count.", adds: "Chicken breast, eggs, potatoes, rice, and the fruit and vegetables on the first list." },
-  2: { formula: "Formula drops to a quarter of the day's calories in stage 2. Add the formula smoothies you'll make so they count.", adds: "Adds bread (1 slice a day), oats, quinoa, beans and lentils, sweet potato, tuna, lean steak, almonds and walnuts, broccoli, cauliflower, zucchini, mushrooms, pear, peach, kiwi and blueberries." },
+  1: { formula: "Formula is half of the day's calories in stage 1. Add a Plain Formula Shake for each serving he'll drink so it counts.", adds: "Chicken breast, eggs, potatoes, rice, and the fruit and vegetables on the first list." },
+  2: { formula: "Formula drops to a quarter of the day's calories in stage 2. Add a Plain Formula Shake for each serving he'll drink so it counts.", adds: "Adds bread (1 slice a day), oats, quinoa, beans and lentils, sweet potato, tuna, lean steak, almonds and walnuts, broccoli, cauliflower, zucchini, mushrooms, pear, peach, kiwi and blueberries." },
   3: { formula: "Formula is optional in stage 3, up to a quarter of the day's calories.", adds: "Adds seafood, other skinless poultry, pasta, a second slice of bread, plain yogurt, cocoa and more fruit and vegetables. Two home-cooked free meals a day on weekends." },
 };

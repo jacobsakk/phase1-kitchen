@@ -34,7 +34,7 @@ function GoalForm({ goal, onDone }) {
       <div className="row">
         {FIELDS.map(([k, label]) => <label key={k}>{label}<input name={k} type="number" required min={k === "formulaKcal" || k === "servingProtein" ? 0 : 1} max="9999" step="any" defaultValue={goal[k]} /></label>)}
       </div>
-      <p className="hint">Stage 2 uses half of the stage 1 formula calories, and formula is optional in stage 3. Use the care team's numbers if you have them, and copy the two formula serving numbers from how you mix one smoothie. This changes every day, for everyone on this calendar.</p>
+      <p className="hint">Stage 2 uses half of the stage 1 formula calories, and formula is optional in stage 3. Use the care team's numbers if you have them, and copy the two formula serving numbers from how you mix one shake. This changes every day, for everyone on this calendar.</p>
       <div className="actions">
         <button className="btn primary">Save goal</button>
         <button type="button" className="btn" onClick={onDone}>Cancel</button>
@@ -68,7 +68,7 @@ function Goal({ goal, planned, eaten, count }) {
         </div>
       ))}
       {eaten.count > 0 && <p className="eaten-sum"><Check size={16} /> <span><b>Eaten: {eaten.count} of {count} planned.</b> {n0(had.kcal)} calories and {n0(had.protein)} g protein so far.</span></p>}
-      <p className="hint">{goal.formulaKcal > 0 ? `Formula smoothies planned: ${n0(p.formulaKcal)} of ${n0(goal.formulaKcal)} formula calories.` : "Formula is optional in stage 3."}</p>
+      <p className="hint">{goal.formulaKcal > 0 ? `Formula planned: ${n0(p.formulaKcal)} of ${n0(goal.formulaKcal)} formula calories.` : "Formula is optional in stage 3."}</p>
       {planned.noNumbers > 0 && <p className="hint">{planned.noNumbers === 1 ? "1 planned meal is" : `${planned.noNumbers} planned meals are`} missing a number, so the real total is higher.</p>}
     </section>
   );

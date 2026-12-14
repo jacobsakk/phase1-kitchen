@@ -81,7 +81,7 @@ test("a day adds up, and own recipes without numbers are reported", () => {
   const t = tallyDay([e("1", "boiled-eggs", "Snack"), e("2", "o", "Lunch"), e("3", "strawberry-banana", "Smoothie")], "2026-12-14", (id) => (id === "o" ? own : byId(id)));
   assert.equal(t.nutrition.kcal, 280 + nutritionOf(byId("strawberry-banana")).kcal);
   assert.equal(t.nutrition.noNumbers, 1);
-  assert.equal(t.nutrition.formula, 1);
+  assert.equal(t.nutrition.formula, 0);
 });
 
 test("formula counts only when its smoothie is planned", () => {
@@ -90,14 +90,14 @@ test("formula counts only when its smoothie is planned", () => {
   const at = (kcal, protein, formula) => progress(DEFAULT_GOAL, { kcal, protein, formula });
   assert.equal(at(0, 0, 0).kcal, 0);
   assert.equal(at(0, 0, 0).kcalLeft, 2400);
-  assert.equal(at(0, 0, 0).next, "Add about 2 more meals and 5 formula smoothies");
+  assert.equal(at(0, 0, 0).next, "Add about 2 more meals and 5 formula shakes");
   assert.equal(at(0, 0, 2).kcal, 500);
-  assert.equal(at(650, 45, 4).next, "Add about 1 more meal and 1 formula smoothie");
+  assert.equal(at(650, 45, 4).next, "Add about 1 more meal and 1 formula shake");
   assert.equal(at(1000, 45, 5).next, "Add a snack");
   assert.equal(at(1200, 45, 5).next, "met");
-  assert.equal(at(1200, 45, 0).next, "Add about 5 more formula smoothies");
+  assert.equal(at(1200, 45, 0).next, "Add about 5 more formula shakes");
   assert.equal(at(2400, 90, 3).kcalLeft, 0);
-  assert.match(at(2400, 90, 3).next, /2 more formula smoothies/);
+  assert.match(at(2400, 90, 3).next, /2 more formula shakes/);
   const own = { custom: true, ingredients: [], formula: 2 };
   assert.equal(withFormula(nutritionOf(own), DEFAULT_GOAL).kcal, 500);
   assert.equal(nutritionOf(byId("melon-mint")).formula, 0);
@@ -112,7 +112,7 @@ test("restaurant meals count toward the goal, estimated or as entered", () => {
 test("power shakes are high in calories and say to ask first", () => {
   const shakes = RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "orgain"));
   assert.equal(shakes.length, 6);
-  for (const x of shakes) assert.ok(withFormula(nutritionOf(x), DEFAULT_GOAL).kcal >= 500, x.id);
+  for (const x of shakes) assert.ok(withFormula(nutritionOf(x), DEFAULT_GOAL).kcal >= 450, x.id);
   assert.ok(ASK_FIRST.orgain);
 });
 
@@ -233,6 +233,11 @@ test("a confirmed meal counts as eaten, leaves the plan alone, and needs no shop
   assert.ok(t.eaten.kcal > 0 && t.eaten.kcal < t.nutrition.kcal);
   assert.deepEqual(t.nutrition, without.nutrition);
   assert.deepEqual(groceryList(plan, byId, "2026-12-14", 1).cooking, 1);
+});
+
+test("only the plain shake is made with formula", () => {
+  assert.deepEqual(RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "formula")).map((x) => x.id), ["plain-formula"]);
+  for (const x of RECIPES) if (x.id !== "plain-formula") assert.ok(!/formula/i.test(JSON.stringify(x)), x.id);
 });
 
 test("month grid starts on Sunday and covers the month", () => {

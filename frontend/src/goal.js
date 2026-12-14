@@ -3,7 +3,7 @@ import { nutritionOf } from "./data/nutrition.js";
 
 // Starting numbers until the family enters the care team's. Calories: USDA estimated needs, moderately active.
 // Protein: the RDA. formulaKcal is how much of the day should come from formula: half, as stage 1 sets it.
-// servingKcal and servingProtein are what one formula smoothie's serving of formula holds; the label has the real ones.
+// servingKcal and servingProtein are what one formula shake's serving of formula holds; the label has the real ones.
 export const DEFAULT_GOAL = { kcal: 2400, protein: 52, formulaKcal: 1200, servingKcal: 250, servingProtein: 9 };
 // Kept with the restaurant call notes because that list already syncs; no restaurant has this id.
 export const GOAL_ID = "daily-goal";
@@ -41,6 +41,6 @@ export function progress(goal, planned) {
   let food = "";
   if (foodLeft > 350 || proteinAfter > 15) food = some(Math.max(1, Math.round(foodLeft / TYPICAL.kcal), Math.ceil(proteinAfter / TYPICAL.protein)), "meal", "meals");
   else if (foodLeft > 50 || proteinAfter > 0) food = "a snack";
-  const add = [food, smoothies && (food.includes("more") ? `${smoothies} formula ${smoothies === 1 ? "smoothie" : "smoothies"}` : some(smoothies, "formula smoothie", "formula smoothies"))].filter(Boolean).join(" and ");
+  const add = [food, smoothies && (food.includes("more") ? `${smoothies} formula ${smoothies === 1 ? "shake" : "shakes"}` : some(smoothies, "formula shake", "formula shakes"))].filter(Boolean).join(" and ");
   return { kcal, protein, formulaKcal, formulaProtein, kcalLeft, proteinLeft, next: add ? `Add about ${add}`.replace("about a snack", "a snack") : "met" };
 }
