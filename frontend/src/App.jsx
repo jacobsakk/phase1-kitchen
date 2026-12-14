@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, House, Link2, MapPin, Utensils, X } from "lucide-react";
+import { CalendarDays, House, Link2, MapPin, Star, Utensils, X } from "lucide-react";
 import { ThemeSwitcher, useTheme } from "./theme.jsx";
 import { canShare, clearError, familyLink, useStore } from "./store.js";
 import { recipeById } from "./data/recipes.js";
@@ -10,6 +10,7 @@ import { stageOn, STAGES } from "./stage.js";
 import StageBox from "./StageBox.jsx";
 import { longDate } from "./ui.jsx";
 import MenuPage from "./MenuPage.jsx";
+import RankingsPage from "./RankingsPage.jsx";
 import MapPage from "./MapPage.jsx";
 import CalendarPage, { bySlot, DayModal, DayTally, entryTitle } from "./CalendarPage.jsx";
 
@@ -17,6 +18,7 @@ const TABS = [
   { key: "menu", label: "Menu", icon: Utensils },
   { key: "map", label: "Map", icon: MapPin },
   { key: "calendar", label: "Calendar", icon: CalendarDays },
+  { key: "rankings", label: "Rankings", icon: Star },
 ];
 
 const readTab = () => {
@@ -59,7 +61,7 @@ export default function App() {
       window.prompt("Copy this family link:", familyLink());
     }
   };
-  const add = (item, type, meal) => setAdding({ item, type, meal });
+  const add = (item, type, meal, again) => setAdding({ item, type, meal, again });
   const today = iso(new Date());
   const stage = stageOn(today, data.calls);
   // Adding to a chosen day shows that day's stage, so a plan for after the switch gets the right meals.
@@ -85,7 +87,7 @@ export default function App() {
       {error && (
         <div className="bar bad" role="alert"><span>{error}</span><button className="icon-btn" aria-label="Dismiss" onClick={clearError}><X size={16} /></button></div>
       )}
-      {target && (tab === "menu" || tab === "map") && (
+      {target && ["menu", "map", "rankings"].includes(tab) && (
         <div className="bar">
           <span>Adding to <b>{longDate(fromIso(target))}</b></span>
           <button className="btn" onClick={() => { setDay(target); setTarget(null); go("calendar"); }}>Back to that day</button>
@@ -113,6 +115,7 @@ export default function App() {
         )}
         {tab === "menu" && <MenuPage key={showStage} stage={showStage} own={own} calls={data.calls} onAdd={add} onToast={setToast} />}
         {tab === "map" && <MapPage stage={showStage} onAdd={add} />}
+        {tab === "rankings" && <RankingsPage calls={data.calls} entries={entries} recipeOf={recipeOf} today={today} onAdd={add} />}
         {tab === "calendar" && <CalendarPage calls={data.calls} entries={entries} recipeOf={recipeOf} onDay={setDay} />}
       </main>
 

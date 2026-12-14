@@ -8,6 +8,7 @@ import { addDays, DEFAULT_DATES, opensOn, stageInfo, stageOn } from "../stage.js
 import { DEFAULT_GOAL, goalFrom, goalIn, progress, withFormula } from "../goal.js";
 import { EAT_OUT } from "./eatout.js";
 import { ALL, groupFor, mealsIn, miles, pickPlaces, placeRecord } from "../nearby.js";
+import { rankings, ratingId, ratingOf } from "../ratings.js";
 import { monthGrid, iso, offPlan, SLOTS, tallyDay } from "../tally.js";
 
 const tracked = [...DAILY, ...LIMITS];
@@ -170,6 +171,22 @@ test("the stage follows the dates, and so do the limits, formula and meals", () 
   assert.deepEqual(mealsIn(ihop, 1), ihop.meals);
   assert.ok(mealsIn(ihop, 2).includes("oatmeal") && !mealsIn(ihop, 2).includes("yogurtFruit") && mealsIn(ihop, 3).includes("yogurtFruit"));
   for (const p of ALL) for (const k of mealsIn(p, 3)) assert.ok(EAT_OUT[k], p.id + k);
+});
+
+test("ratings are one per meal, ranked best first, and ask about meals already eaten", () => {
+  const out = { id: "a", type: "restaurant", refId: "mezeh", meal: "White basmati rice", title: "White basmati rice, Mezeh", date: "2026-12-14", slot: "Lunch", kcal: 230, protein: 3, counts: {} };
+  const list = [out, { ...out, id: "b", date: "2026-12-15" }, e("c", "boiled-eggs", "Snack"), e("d", "shakshuka", "Dinner", "2026-12-30"), { ...out, id: "x", meal: undefined }];
+  assert.equal(ratingId(list[0]), ratingId(list[1]));
+  assert.equal(ratingId(list[4]), null);
+  const first = rankings({}, list, byId, "2026-12-16");
+  assert.deepEqual(first.toRate.map((x) => x.id), ["b", "c"]);
+  const calls = {};
+  for (const r of [ratingOf(out, 4, 1), ratingOf(list[2], 5, 2), ratingOf({ type: "recipe", refId: "gone", title: "x" }, 5, 3)]) calls[r.id] = r;
+  const then = rankings({ ...calls, "daily-goal": { id: "daily-goal" } }, list, byId, "2026-12-16");
+  assert.deepEqual(then.ranked.map((x) => [x.refId, x.times]), [["boiled-eggs", 1], ["mezeh", 2]]);
+  assert.deepEqual(then.toRate, []);
+  const full = ratingOf({ ...out, stage: 2, place: {} }, 3, 1);
+  assert.ok(Object.keys(full).length <= 14 && Object.values(full).every((v) => v !== undefined));
 });
 
 test("month grid starts on Sunday and covers the month", () => {

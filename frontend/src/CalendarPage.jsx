@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, Check, ChevronRight, MapPin, Plus, Trash2, TriangleAlert, Utensils } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, MapPin, Plus, Star, Trash2, TriangleAlert, Utensils } from "lucide-react";
+import Stars from "./Stars.jsx";
+import { ratingId } from "./ratings.js";
 import { placeOf } from "./nearby.js";
 import { Modal, MonthNav, longDate } from "./ui.jsx";
 import { fromIso, iso, monthGrid, entryNutrition, SLOTS, tallyDay } from "./tally.js";
@@ -104,6 +106,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
     return (
       <Modal key="meal" title={entryTitle(entry, recipeOf)} onClose={onClose} wide>
         <button className="btn back" onClick={() => setOpenId(null)}><ArrowLeft size={15} /> {day}</button>
+        {item && ratingId(entry) && <div className="rate"><b>How was it?</b><Stars entry={entry} title={entryTitle(entry, recipeOf)} /></div>}
         {!item && <p>This one is no longer on the site.</p>}
         {item && (entry.type === "recipe" ? <RecipeBody recipe={item} /> : <>
           <EatOutNumbers numbers={entryNutrition(entry, recipeOf)} onChange={({ kcal, protein }) => save("entries", { ...entry, kcal, protein })} />
@@ -127,7 +130,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
               {list.filter((e) => e.slot === s).map((e) => (
                 <div key={e.id} className="day-row">
                   <button onClick={() => setOpenId(e.id)}>
-                    {e.type === "recipe" ? <Utensils size={15} /> : <MapPin size={15} />}<span>{entryTitle(e, recipeOf)}{entryNutrition(e, recipeOf) && <Nutrition numbers={entryNutrition(e, recipeOf)} />}</span><ChevronRight size={16} />
+                    {e.type === "recipe" ? <Utensils size={15} /> : <MapPin size={15} />}<span>{entryTitle(e, recipeOf)}{entryNutrition(e, recipeOf) && <Nutrition numbers={entryNutrition(e, recipeOf)} />}{calls[ratingId(e)] && <small className="rated"><Star size={13} /> {calls[ratingId(e)].stars} of 5</small>}</span><ChevronRight size={16} />
                   </button>
                   <button className="icon-btn" aria-label={`Remove ${entryTitle(e, recipeOf)}`} onClick={() => remove("entries", e.id)}><Trash2 size={15} /></button>
                 </div>
@@ -137,6 +140,7 @@ export function DayModal({ date, entries, recipeOf, calls, onClose, goAdd }) {
           <div className="actions">
             <button className="btn primary" onClick={() => goAdd("menu", date)}><Plus size={16} /> From the menu</button>
             <button className="btn" onClick={() => goAdd("map", date)}><MapPin size={15} /> From the map</button>
+            <button className="btn" onClick={() => goAdd("rankings", date)}><Star size={15} /> From rankings</button>
           </div>
         </div>
         <DayTally tally={tallyDay(entries, date, recipeOf, stageOn(date, calls))} goal={goalIn(calls, stageOn(date, calls))} />

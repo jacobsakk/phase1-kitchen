@@ -4,6 +4,7 @@ import { ASK_FIRST, DAILY, FOODS, LIMITS } from "./data/foods.js";
 import { EAT_OUT } from "./data/eatout.js";
 import { nutritionOf } from "./data/nutrition.js";
 import { placeRecord } from "./nearby.js";
+import Stars from "./Stars.jsx";
 import { SECTIONS } from "./data/recipes.js";
 import { DayPicker, longDate, Modal } from "./ui.jsx";
 import { fromIso, iso, offPlan, SLOTS } from "./tally.js";
@@ -88,6 +89,7 @@ export function RecipeModal({ recipe, onClose, onAdd, onEdit, onRemove }) {
   };
   return (
     <Modal title={recipe.title} onClose={onClose} wide>
+      <div className="rate"><b>Rating</b><Stars entry={{ type: "recipe", refId: recipe.id, title: recipe.title }} /></div>
       <RecipeBody recipe={recipe} />
       <div className="actions">
         <button className="btn primary" onClick={onAdd}><CalendarPlus size={16} /> Add to calendar</button>
@@ -119,10 +121,10 @@ export function EatOutNumbers({ numbers, onChange }) {
   );
 }
 
-// Put a recipe or a restaurant on one or more days.
-export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
+// Put a recipe or a restaurant on one or more days. `again` is a rated restaurant meal going back on as it was.
+export function AddModal({ item, type, meal: first, again, day, onClose, onAdded }) {
   const [chosen, setDays] = useState(day ? [day] : []);
-  const [slot, setSlot] = useState(EAT_OUT[first]?.slot || slotFor(item));
+  const [slot, setSlot] = useState(again?.slot || EAT_OUT[first]?.slot || slotFor(item));
   const toggle = (d) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d].sort()));
   const title = item.title || item.name;
   const eatOut = type === "restaurant";
@@ -130,9 +132,9 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const [pick, setPick] = useState(first || "other");
   const [typed, setTyped] = useState("");
   const numbersFor = (k) => (EAT_OUT[k] ? { kcal: EAT_OUT[k].kcal, protein: EAT_OUT[k].protein } : {});
-  const [numbers, setNumbers] = useState(numbersFor(pick));
+  const [numbers, setNumbers] = useState(again ? { kcal: again.kcal, protein: again.protein } : numbersFor(pick));
   const choose = (k) => { setPick(k); setNumbers(numbersFor(k)); if (EAT_OUT[k]) setSlot(EAT_OUT[k].slot); };
-  const meal = eatOut ? EAT_OUT[pick] : null;
+  const meal = again ? { name: again.meal, counts: again.counts, stage: again.stage } : eatOut ? EAT_OUT[pick] : null;
   const needs = (eatOut ? meal?.stage : item.stage) || 1;
   const calls = useStore().data.calls;
   // A stage 2 or 3 meal only goes on days from when that stage starts.
@@ -141,14 +143,14 @@ export function AddModal({ item, type, meal: first, day, onClose, onAdded }) {
   const mealName = meal ? meal.name : typed.trim();
   const add = () => {
     const order = eatOut
-      ? { title: `${mealName}, ${item.name}`, meal: mealName, kcal: numbers.kcal ?? null, protein: numbers.protein ?? null, ...(meal && { counts: meal.counts }), ...(needs > 1 && { stage: needs }), ...(item.live && { place: placeRecord(item) }) }
+      ? { title: `${mealName}, ${item.name}`, meal: mealName, kcal: numbers.kcal ?? null, protein: numbers.protein ?? null, ...(meal?.counts && { counts: meal.counts }), ...(needs > 1 && { stage: needs }), ...(item.live && { place: placeRecord(item) }) }
       : { title };
     days.forEach((date) => save("entries", { id: newId(), date, slot, type, refId: item.id, at: Date.now(), ...order }));
     onAdded(days, order.title);
   };
   return (
-    <Modal title={eatOut ? `Add a meal from ${title}` : `Add ${title}`} onClose={onClose}>
-      {eatOut && (
+    <Modal title={again ? `Add ${again.title}` : eatOut ? `Add a meal from ${title}` : `Add ${title}`} onClose={onClose}>
+      {eatOut && !again && (
         <div className="numbers">
           <label>What will he order?
             <select value={pick} onChange={(e) => choose(e.target.value)}>

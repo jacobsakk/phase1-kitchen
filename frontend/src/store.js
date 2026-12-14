@@ -47,6 +47,7 @@ export function remove(kind, id) {
 export function deleteRecipe(id) {
   Object.values(state.data.entries).filter((e) => e.refId === id).forEach((e) => remove("entries", e.id));
   remove("recipes", id);
+  if (state.data.calls[`rating-${id}`]) remove("calls", `rating-${id}`);
 }
 
 // Taking a recipe off the menu only hides it, so it can be put back and days already planned keep it. One small record
