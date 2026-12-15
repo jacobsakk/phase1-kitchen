@@ -86,7 +86,7 @@ const FIRST = [
     "The time doesn't include chilling."),
 
   r("pesto-chicken-noodles", "meals", "Basil Pesto Chicken with Rice Noodles", 25, "Thin-sliced chicken and rice noodles tossed in a bright, dairy-free basil pesto.", { chicken: 170, spinach: 0.5 },
-    [[CH, "chicken", "sliced thin"], ["3 oz (85 g) dry", "riceNoodles"], ["1 cup packed", "basil", "leaves only"], ["1/2 cup", "spinach"], ["2 1/2 tbsp", "oliveOil"], ["1 clove", "garlic"], ["1 tbsp", "lemon"], ...SP],
+    [[CH, "chicken", "sliced thin"], ["1 1/4 oz (35 g) dry", "riceNoodles"], ["1 cup packed", "basil", "leaves only"], ["1/2 cup", "spinach"], ["2 1/2 tbsp", "oliveOil"], ["1 clove", "garlic"], ["1 tbsp", "lemon"], ...SP],
     ["Blend the basil, spinach, garlic, lemon, 2 tbsp of the oil and a pinch of salt until smooth. Add a spoonful of water if it's too thick.", "Cook the noodles as the package says. Drain, saving a few spoonfuls of the cooking water.", `Season the chicken with salt and pepper. Cook in the rest of the oil over medium-high for 2-3 minutes a side. ${COOKED}`, "Toss the noodles with the pesto and a splash of the noodle water off the heat, so the basil stays green.", "Top with the chicken."],
     "Store-bought pesto has cheese and pine nuts, which aren't on the list. This one is just basil, spinach, garlic, lemon and olive oil."),
   // -------------------------------------------------------------- smoothies
