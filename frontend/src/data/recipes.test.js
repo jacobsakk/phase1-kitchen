@@ -227,7 +227,7 @@ test("the grocery list adds up the planned days and nothing else", () => {
 test("every stage has breakfasts, lunches and dinners, and a family recipe keeps its own choice", () => {
   const meals = RECIPES.filter((x) => x.section === "meals");
   for (const s of [1, 2, 3]) for (const m of MEALS) assert.ok(meals.some((x) => x.stage === s && mealOf(x) === m), s + m);
-  assert.deepEqual(MEALS.map((m) => meals.filter((x) => mealOf(x) === m).length), [8, 12, 13]);
+  assert.deepEqual(MEALS.map((m) => meals.filter((x) => mealOf(x) === m).length), [8, 12, 14]);
   assert.equal(mealOf({ id: "own-1", title: "Pancakes", meal: "Dinner" }), "Dinner");
   assert.equal(mealOf({ id: "own-1", title: "Pancakes" }), "Breakfast");
 });

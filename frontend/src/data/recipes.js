@@ -85,6 +85,10 @@ const FIRST = [
     ["Cook the potato and onion in the oil over medium-low for 15 minutes, until soft but not brown.", "Beat the eggs with salt, pepper and parsley. Stir in the potato.", "Return to a small pan over low heat for 6 minutes. Flip with a plate and cook 3-4 minutes, until fully set.", "Cool, then refrigerate until cold all the way through. Slice and eat cold."],
     "The time doesn't include chilling."),
 
+  r("pesto-chicken-noodles", "meals", "Basil Pesto Chicken with Rice Noodles", 25, "Thin-sliced chicken and rice noodles tossed in a bright, dairy-free basil pesto.", { chicken: 170, spinach: 0.5 },
+    [[CH, "chicken", "sliced thin"], ["3 oz (85 g) dry", "riceNoodles"], ["1 cup packed", "basil", "leaves only"], ["1/2 cup", "spinach"], ["2 1/2 tbsp", "oliveOil"], ["1 clove", "garlic"], ["1 tbsp", "lemon"], ...SP],
+    ["Blend the basil, spinach, garlic, lemon, 2 tbsp of the oil and a pinch of salt until smooth. Add a spoonful of water if it's too thick.", "Cook the noodles as the package says. Drain, saving a few spoonfuls of the cooking water.", `Season the chicken with salt and pepper. Cook in the rest of the oil over medium-high for 2-3 minutes a side. ${COOKED}`, "Toss the noodles with the pesto and a splash of the noodle water off the heat, so the basil stays green.", "Top with the chicken."],
+    "Store-bought pesto has cheese and pine nuts, which aren't on the list. This one is just basil, spinach, garlic, lemon and olive oil."),
   // -------------------------------------------------------------- smoothies
   r("avocado-banana-power", "smoothies", "Avocado Banana Power Shake", 5, "Thick, creamy and lightly sweet.", { avocado: 0.5, banana: 1, honey: 1 },
     [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 tbsp", "honey"], ["2 tsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the avocado, banana, honey, oil and ice with half the water until creamy.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], THIN),
