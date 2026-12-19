@@ -120,7 +120,7 @@ test("restaurant meals count toward the goal, estimated or as entered", () => {
 
 test("power shakes are high in calories", () => {
   const shakes = RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "orgain"));
-  assert.equal(shakes.length, 6);
+  assert.equal(shakes.length, 7);
   assert.ok(!shakes.some((x) => x.ingredients.some((i) => i[1] === "rice")));
   for (const x of shakes) assert.ok(nutritionOf(x).kcal >= 450, x.id);
 });
