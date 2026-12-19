@@ -2,11 +2,12 @@ import { LATER } from "./recipesLater.js";
 
 // Every recipe makes ONE serving. ingredients: [amount, food key from foods.js, prep note].
 // counts: what one serving uses of the foods that have a daily amount (chicken in grams).
-const r = (id, section, title, time, blurb, counts, ingredients, steps, tip) => ({ id, section, title, time, blurb, counts, ingredients, steps, tip });
+const r = (id, section, title, time, blurb, counts, ingredients, steps, tip, extra) => ({ id, section, title, time, blurb, counts, ingredients, steps, tip, ...extra });
 const CH = "6 oz (170 g)";
 const SP = [["pinch", "salt"], ["pinch", "pepper"]];
 const SCOOPS = "2 scoops (36 g)";
 const THIN = "The powder thickens as it sits. Add a splash of cold water if it gets too thick.";
+const COLD = "Frozen fruit and plenty of ice keep it thick and hide the taste of the powder. Add a splash of cold water if it gets too thick.";
 const RICE_TIP = "Use rice that went into the fridge within an hour of cooking. Add a splash of cold water if the shake gets too thick.";
 const COOKED = "Cook until the thickest part reaches 165°F (74°C).";
 
@@ -92,14 +93,14 @@ const FIRST = [
   // -------------------------------------------------------------- smoothies
   r("avocado-banana-power", "smoothies", "Avocado Banana Power Shake", 5, "Thick, creamy and lightly sweet.", { avocado: 0.5, banana: 1, honey: 1 },
     [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 tbsp", "honey"], ["2 tsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the avocado, banana, honey, oil and ice with half the water until creamy.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], THIN),
-  r("apple-pie-power", "smoothies", "Apple Pie Power Shake", 10, "Soft apple and cinnamon, thickened with white rice.", { apple: 1, honey: 1 },
-    [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["1", "apple", "diced"], ["1/2 cup cooked", "rice", "cold"], ["1 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1/2 tsp", "cinnamon"], ["2 tbsp", "water", "to cook the apple"], ["4 cubes", "ice"]], ["Simmer the apple with the 2 tbsp of water, covered, for 5 minutes until soft. Let it cool.", "Blend the apple, rice, honey, oil, cinnamon and ice with half the water for a full minute, until smooth.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], RICE_TIP),
-  r("strawberry-rice-power", "smoothies", "Strawberries and Cream Power Shake", 5, "Tastes like strawberry rice pudding, and leaves the bananas for later.", { strawberry: 5, honey: 1.5 },
-    [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["5", "strawberry", "hulled"], ["1/2 cup cooked", "rice", "cold"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the strawberries, rice, honey, oil and ice with half the water for a full minute, until smooth.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], RICE_TIP),
+  r("apple-pie-power", "smoothies", "Apple Pie Power Shake", 10, "Soft apple and cinnamon, made creamy with avocado.", { apple: 1, avocado: 0.5, honey: 1.5 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["1", "apple", "peeled and diced"], ["1/2", "avocado"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "light"], ["1/2 tsp", "cinnamon"], ["2 tbsp", "water", "to cook the apple"], ["4 cubes", "ice"]], ["Simmer the apple with the 2 tbsp of water, covered, for 5 minutes until soft. Let it cool.", "Blend the apple, avocado, honey, oil, cinnamon and ice with the cold water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
+  r("strawberry-rice-power", "smoothies", "Strawberry Avocado Power Shake", 5, "Thick and creamy strawberry, with no rice and no banana.", { strawberry: 5, avocado: 0.5, honey: 1.5 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["5", "strawberry", "hulled and frozen"], ["1/2", "avocado"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "light"], ["4 cubes", "ice"]], ["Blend the strawberries, avocado, honey, oil and ice with the water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
   r("strawberry-banana-power", "smoothies", "Strawberry Banana Power Shake", 5, "The classic, made big enough to count.", { strawberry: 5, banana: 1, honey: 1 },
-    [[SCOOPS, "orgain"], ["5", "strawberry", "hulled"], ["1 ripe", "banana"], ["1/2 cup cooked", "rice", "cold"], ["1 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder for a full minute, until smooth.", "Add the powder and blend until no lumps are left."], RICE_TIP),
-  r("cinnamon-roll-power", "smoothies", "Cinnamon Roll Power Shake", 5, "Banana, cinnamon and rice.", { banana: 1, honey: 1.5 },
-    [[SCOOPS, "orgain"], ["1 ripe", "banana"], ["3/4 cup cooked", "rice", "cold"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 tsp", "cinnamon"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder for a full minute, until smooth.", "Add the powder and blend until no lumps are left."], RICE_TIP),
+    [[SCOOPS, "orgain"], ["5", "strawberry", "hulled"], ["1 ripe", "banana"], ["1/2 cup cooked", "rice", "cold"], ["1 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder for a full minute, until smooth.", "Add the powder and blend until no lumps are left."], RICE_TIP, { retired: true }),
+  r("cinnamon-roll-power", "smoothies", "Cinnamon Roll Power Shake", 5, "Honey and cinnamon, made creamy with avocado.", { avocado: 0.5, honey: 2 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["1/2", "avocado"], ["2 tbsp", "honey"], ["1 tbsp", "oliveOil", "light"], ["1 tsp", "cinnamon"], ["4 cubes", "ice"]], ["Blend the avocado, honey, oil, cinnamon and ice with the water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
   r("green-power", "smoothies", "Green Power Shake", 5, "Avocado and banana hide the spinach.", { spinach: 1, avocado: 0.5, banana: 1, honey: 1.5 },
     [[SCOOPS, "orgain"], ["1 cup", "spinach"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend the spinach and water until no flecks are left.", "Add the avocado, banana, honey, oil and ice. Blend until creamy.", "Add the powder and blend until no lumps are left."], THIN),
   r("melon-avocado-power", "smoothies", "Melon Avocado Power Shake", 5, "Fresh and creamy, with no banana.", { melon: 1, avocado: 0.5, honey: 1.5 },
@@ -172,6 +173,8 @@ const SINGLE = [
 ];
 
 // `stage` is the first stage a recipe fits; everything above is stage 1.
-export const RECIPES = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...SINGLE.map((x) => ({ ...x, stage: 1 })), ...LATER];
+const ALL = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...SINGLE.map((x) => ({ ...x, stage: 1 })), ...LATER];
+// A retired recipe is off the menu, but days it was already planned on still find it.
+export const RECIPES = ALL.filter((x) => !x.retired);
 
-export const recipeById = Object.fromEntries(RECIPES.map((x) => [x.id, x]));
+export const recipeById = Object.fromEntries(ALL.map((x) => [x.id, x]));
