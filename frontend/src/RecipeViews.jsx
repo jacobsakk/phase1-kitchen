@@ -56,17 +56,17 @@ export function RecipeBody({ recipe }) {
       <Nutrition recipe={recipe} />
       {recipe.custom && <OffPlanNote lines={recipe.ingredients} />}
       <div className="recipe-cols">
-        <section>
+        {recipe.ingredients.length > 0 && <section>
           <h3>Ingredients</h3>
           <ul className="ingredients">
             {recipe.ingredients.map((i, n) => (recipe.custom ? <li key={n}>{i}</li> : <li key={n}><b>{i[0]}</b> {FOODS[i[1]]}{i[2] ? `, ${i[2]}` : ""}</li>))}
           </ul>
-        </section>
-        <section>
-          <h3>Instructions</h3>
-          <ol className="steps">{recipe.steps.map((s, n) => <li key={n}>{s}</li>)}</ol>
+        </section>}
+        {(recipe.steps.length > 0 || recipe.tip) && <section>
+          {recipe.steps.length > 0 && <><h3>Instructions</h3>
+          <ol className="steps">{recipe.steps.map((s, n) => <li key={n}>{s}</li>)}</ol></>}
           {recipe.tip && <p className="tip">{recipe.tip}</p>}
-        </section>
+        </section>}
       </div>
       {counts.length > 0 && <p className="counts-line"><b>Counts toward the day:</b> {counts.map((c) => c.text).join(", ")}</p>}
       {!recipe.custom && <p className="hint">Calories and protein are estimates from the ingredient amounts, counting all the oil.</p>}
@@ -179,13 +179,14 @@ export function AddModal({ item, type, meal: first, again, day, onClose, onAdded
 const lines = (t) => t.split("\n").map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
 
 // Write your own recipe, or change one you wrote.
-export function RecipeForm({ recipe, section, meal, onClose, onSaved }) {
+export function RecipeForm({ recipe, section, meal, prefill, onClose, onSaved }) {
   const [f, setF] = useState(() =>
     recipe
       ? { ...recipe, meal: mealOf(recipe), time: recipe.time || "", kcal: nutritionOf(recipe)?.kcal ?? "", protein: nutritionOf(recipe)?.protein ?? "", ingredients: recipe.ingredients.join("\n"), steps: recipe.steps.join("\n") }
-      : { title: "", section, meal: meal || "Dinner", time: "", kcal: "", protein: "", blurb: "", ingredients: "", steps: "", counts: {} },
+      : { title: "", section, meal: meal || "Dinner", time: "", kcal: "", protein: "", blurb: "", ingredients: "", steps: "", counts: {}, ...prefill, ...(prefill?.ingredients && { ingredients: prefill.ingredients.join("\n") }) },
   );
-  const put = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const [problem, setProblem] = useState("");
+  const put = (k) => (e) => { setProblem(""); setF({ ...f, [k]: e.target.value }); };
   const submit = (e) => {
     e.preventDefault();
     const counts = Object.fromEntries(Object.entries(f.counts).map(([k, v]) => [k, Number(v)]).filter(([, v]) => v > 0));
@@ -196,14 +197,16 @@ export function RecipeForm({ recipe, section, meal, onClose, onSaved }) {
     if (f.section === "meals") out.meal = f.meal;
     // Left out when blank, so an unknown amount never counts as zero.
     for (const k of ["kcal", "protein"]) if (f[k] !== "") out[k] = Number(f[k]);
-    if (!out.title || !out.ingredients.length || !out.steps.length) return;
+    // Only a name is needed: a store-bought product has no steps. Said in words, since a phone may not show the browser's own warning.
+    if (!out.title) { setProblem("Give it a name to save it."); e.target.querySelector("input")?.focus(); return; }
     save("recipes", out);
     onSaved(out);
   };
   return (
     <Modal title={recipe ? "Edit your recipe" : "Add your own recipe"} onClose={onClose} wide>
-      <form onSubmit={submit} className="form">
-        <label>Name<input required pattern=".*\S.*" maxLength={80} value={f.title} onChange={put("title")} /></label>
+      <form onSubmit={submit} className="form" noValidate>
+        <label>Name<input maxLength={80} value={f.title} onChange={put("title")} aria-invalid={!!problem} /></label>
+        {problem && <p className="warn" role="alert"><TriangleAlert size={16} /><span>{problem}</span></p>}
         <div className="row">
           <label>Section<select value={f.section} onChange={put("section")}>{SECTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
           <label>Minutes (optional)<input type="number" min="0" max="999" value={f.time} onChange={put("time")} /></label>
@@ -214,9 +217,9 @@ export function RecipeForm({ recipe, section, meal, onClose, onSaved }) {
           <label>Protein in grams (optional)<input type="number" min="0" max="999" step="any" value={f.protein} onChange={put("protein")} /></label>
         </div>
         <label>Short description (optional)<input maxLength={140} value={f.blurb} onChange={put("blurb")} /></label>
-        <label>Ingredients, one per line<textarea required rows={6} maxLength={3000} value={f.ingredients} onChange={put("ingredients")} placeholder={"6 oz chicken breast\n1 cup cooked white rice"} /></label>
+        <label>Ingredients, one per line (optional)<textarea rows={6} maxLength={3000} value={f.ingredients} onChange={put("ingredients")} placeholder={"6 oz chicken breast\n1 cup cooked white rice"} /></label>
         <OffPlanNote lines={lines(f.ingredients)} />
-        <label>Instructions, one step per line<textarea required rows={6} maxLength={6000} value={f.steps} onChange={put("steps")} /></label>
+        <label>Instructions, one step per line (optional)<textarea rows={6} maxLength={6000} value={f.steps} onChange={put("steps")} /></label>
         <details>
           <summary>Daily amounts in one serving (optional)</summary>
           <p className="hint">Fill these in so the calendar can count this recipe toward the day.</p>
@@ -228,6 +231,7 @@ export function RecipeForm({ recipe, section, meal, onClose, onSaved }) {
             ))}
           </div>
         </details>
+        {problem && <p className="warn"><TriangleAlert size={16} /><span>{problem}</span></p>}
         <div className="actions">
           <button className="btn primary" type="submit">Save recipe</button>
           <button className="btn" type="button" onClick={onClose}>Cancel</button>

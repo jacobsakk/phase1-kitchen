@@ -24,6 +24,10 @@ From `frontend`, run `npm run deploy`. It needs the GitHub command-line tool, si
 - `frontend/src/data/restaurants.js`: the map
 - `frontend/src/tally.js`: daily totals and warnings
 
+## Scanning products
+
+"Scan a product" on the Menu reads a barcode with the phone's camera (or the typed number) and looks it up in Open Food Facts, a free product database. It fills in the name, calories, protein and ingredients, and the form warns about ingredients that aren't on the list. The code is in `frontend/src/Scanner.jsx` and `frontend/src/product.js`.
+
 ## The shared calendar
 
 Calendar entries, your own recipes and restaurant call notes sync through Firestore. The "Family link" button at the top copies a link with a long random code. Anyone with that link can see and change the calendar, so only send it to family and never post it.

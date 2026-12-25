@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CalendarPlus, Clock, Plus, Search, Trash2, Undo2 } from "lucide-react";
+import { CalendarPlus, Clock, Plus, ScanBarcode, Search, Trash2, Undo2 } from "lucide-react";
+import Scanner from "./Scanner.jsx";
 import { FOODS } from "./data/foods.js";
 import { mealOf, MEALS, RECIPES, SECTIONS } from "./data/recipes.js";
 import { countText, Nutrition, RecipeForm, RecipeModal } from "./RecipeViews.jsx";
@@ -16,6 +17,7 @@ export default function MenuPage({ stage, own, calls, onAdd, onToast }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState(null);
+  const [scanning, setScanning] = useState(false);
   const every = [...own, ...RECIPES.filter((r) => r.stage <= view).sort((a, b) => b.stage - a.stage)];
   const all = every.filter((r) => !isOffMenu(calls, r.id));
   const removed = every.filter((r) => r.section === section && isOffMenu(calls, r.id));
@@ -40,6 +42,7 @@ export default function MenuPage({ stage, own, calls, onAdd, onToast }) {
           <Search size={16} />
           <input type="search" placeholder="Search name or ingredient" aria-label="Search recipes" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
+        <button className="btn" onClick={() => setScanning(true)}><ScanBarcode size={16} /> Scan a product</button>
         <button className="btn primary" onClick={() => setForm({ section, meal: meal === "All" ? undefined : meal })}><Plus size={16} /> Add your own</button>
       </div>
       <div className="stage-pick" role="group" aria-label="Stage">
@@ -102,6 +105,11 @@ export default function MenuPage({ stage, own, calls, onAdd, onToast }) {
           onEdit={() => setForm({ recipe: current })}
         />
       )}
+      {scanning && <Scanner
+        onClose={() => setScanning(false)}
+        onFound={(p) => { setScanning(false); setForm({ section: "snacks", prefill: p }); }}
+        onManual={() => { setScanning(false); setForm({ section: "snacks" }); }}
+      />}
       {form && <RecipeForm {...form} onClose={() => setForm(null)} onSaved={(r) => { setForm(null); setSection(r.section); setMeal("All"); setQ(""); setOpen(r.id); }} />}
     </div>
   );

@@ -102,7 +102,9 @@ export function tallyDay(entries, date, recipeOf, stage = 1) {
 }
 
 // Words that mean an ingredient someone typed is probably off the stage 1 list, then the ones later stages allow.
-const OFF = ["butter", "margarine", "milk", "cream", "cheese", "yogurt", "yoghurt", "bread", "flour tortilla", "pasta", "wheat", "oat", "oats", "oatmeal", "cereal", "quinoa", "corn", "cornstarch", "soy", "tofu", "tamari", "beans", "bean", "lentils", "lentil", "chickpeas", "peas", "hummus", "nuts", "almond", "almonds", "walnuts", "peanut", "cashews", "beef", "steak", "pork", "bacon", "ham", "sausage", "turkey", "salmon", "tuna", "shrimp", "crab", "thigh", "thighs", "canned", "frozen", "dried", "smoked", "ketchup", "mayo", "mayonnaise", "mustard", "vinegar", "sauce", "dressing", "syrup", "jam", "chocolate", "vanilla", "baking powder", "baking soda", "yeast", "broth", "stock", "bouillon", "coffee", "juice", "soda", "wine", "beer", "sweet potato", "broccoli", "pepper flakes", "bell pepper", "mushroom", "mushrooms", "zucchini", "blueberries", "pear", "peach", "kiwi", "mango", "pineapple", "orange", "grapes", "celery", "leek", "leeks", "kale", "asparagus", "curry", "seasoning", "spray"];
+const OFF = ["butter", "margarine", "milk", "cream", "cheese", "yogurt", "yoghurt", "bread", "flour tortilla", "pasta", "wheat", "oat", "oats", "oatmeal", "cereal", "quinoa", "corn", "cornstarch", "soy", "tofu", "tamari", "beans", "bean", "lentils", "lentil", "chickpeas", "peas", "hummus", "nuts", "almond", "almonds", "walnuts", "peanut", "cashews", "beef", "steak", "pork", "bacon", "ham", "sausage", "turkey", "salmon", "tuna", "shrimp", "crab", "thigh", "thighs", "canned", "frozen", "dried", "smoked", "ketchup", "mayo", "mayonnaise", "mustard", "vinegar", "sauce", "dressing", "syrup", "jam", "chocolate", "vanilla", "baking powder", "baking soda", "yeast", "broth", "stock", "bouillon", "coffee", "juice", "soda", "wine", "beer", "sweet potato", "broccoli", "pepper flakes", "bell pepper", "mushroom", "mushrooms", "zucchini", "blueberries", "pear", "peach", "kiwi", "mango", "pineapple", "orange", "grapes", "celery", "leek", "leeks", "kale", "asparagus", "curry", "seasoning", "spray",
+  // What packaged foods add.
+  "sunflower", "canola", "soybean", "safflower", "palm", "vegetable oil", "sugar", "agave", "maltodextrin", "dextrose", "fructose", "carrageenan", "gum", "lecithin", "flavor", "flavors", "flavoring", "preservative", "whey", "casein", "pea protein"];
 const FINE = {
   2: ["bread", "wheat", "oat", "oats", "oatmeal", "quinoa", "beans", "bean", "lentils", "lentil", "chickpeas", "peas", "hummus", "nuts", "almond", "almonds", "walnuts", "steak", "tuna", "baking powder", "baking soda", "sweet potato", "broccoli", "mushroom", "mushrooms", "zucchini", "blueberries", "pear", "peach", "kiwi"],
   3: ["pasta", "yogurt", "yoghurt", "turkey", "salmon", "shrimp", "crab", "thigh", "thighs", "bell pepper", "mango", "pineapple", "orange", "grapes", "asparagus"],
@@ -111,7 +113,7 @@ export function offPlan(lines, stage = 1) {
   const ok = [2, 3].filter((s) => s <= stage).flatMap((s) => FINE[s]);
   const off = OFF.filter((w) => !ok.includes(w));
   return lines.flatMap((line) => {
-    const t = ` ${line.toLowerCase().replace(/lemon juice|juice of|homemade (tomato )?sauce/g, "").replace(stage > 1 ? /canned tuna|(lean )?beef steak/g : /$^/, "").replace(/[^a-z]+/g, " ")} `;
+    const t = ` ${line.toLowerCase().replace(/lemon juice|juice of|homemade (tomato )?sauce/g, "").replace(stage > 1 ? /canned tuna( in olive or canola oil)?|(lean )?beef steak/g : /$^/, "").replace(/[^a-z]+/g, " ")} `;
     const hit = off.find((w) => t.includes(` ${w} `));
     return hit ? [{ line, word: hit }] : [];
   });
