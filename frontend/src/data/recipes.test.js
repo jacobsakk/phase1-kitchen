@@ -107,7 +107,7 @@ test("shakes are about half of the day, and two power shakes get there", () => {
   assert.equal(at(2400, 60, 1050).next, "met");
   assert.equal(goalIn({ "daily-goal": { id: "daily-goal", kcal: 2000, protein: 60, formulaKcal: 700 } }, 1).shakeKcal, 1000);
   assert.deepEqual(nutritionOf({ custom: true, ingredients: [], formula: 2 }), { kcal: 500, protein: 18 });
-  const two = tallyDay([e("1", "strawberry-banana-power", "Smoothie"), e("2", "green-power", "Breakfast")], "2026-12-14", byId);
+  const two = tallyDay([e("1", "strawberry-rice-power", "Smoothie"), e("2", "melon-avocado-power", "Breakfast")], "2026-12-14", byId);
   assert.ok(two.nutrition.shakeKcal >= 1000 && two.nutrition.shakeKcal === two.nutrition.kcal);
   assert.deepEqual(two.warnings, []);
 });
@@ -121,6 +121,7 @@ test("restaurant meals count toward the goal, estimated or as entered", () => {
 test("power shakes are high in calories", () => {
   const shakes = RECIPES.filter((x) => x.ingredients.some((i) => i[1] === "orgain"));
   assert.equal(shakes.length, 7);
+  assert.ok(!shakes.some((x) => x.ingredients.some((i) => i[1] === "rice")));
   for (const x of shakes) assert.ok(nutritionOf(x).kcal >= 450, x.id);
 });
 
@@ -227,7 +228,7 @@ test("the grocery list adds up the planned days and nothing else", () => {
 test("every stage has breakfasts, lunches and dinners, and a family recipe keeps its own choice", () => {
   const meals = RECIPES.filter((x) => x.section === "meals");
   for (const s of [1, 2, 3]) for (const m of MEALS) assert.ok(meals.some((x) => x.stage === s && mealOf(x) === m), s + m);
-  assert.deepEqual(MEALS.map((m) => meals.filter((x) => mealOf(x) === m).length), [8, 12, 14]);
+  assert.deepEqual(MEALS.map((m) => meals.filter((x) => mealOf(x) === m).length), [8, 12, 20]);
   assert.equal(mealOf({ id: "own-1", title: "Pancakes", meal: "Dinner" }), "Dinner");
   assert.equal(mealOf({ id: "own-1", title: "Pancakes" }), "Breakfast");
 });

@@ -2,12 +2,12 @@ import { LATER } from "./recipesLater.js";
 
 // Every recipe makes ONE serving. ingredients: [amount, food key from foods.js, prep note].
 // counts: what one serving uses of the foods that have a daily amount (chicken in grams).
-const r = (id, section, title, time, blurb, counts, ingredients, steps, tip) => ({ id, section, title, time, blurb, counts, ingredients, steps, tip });
+const r = (id, section, title, time, blurb, counts, ingredients, steps, tip, extra) => ({ id, section, title, time, blurb, counts, ingredients, steps, tip, ...extra });
 const CH = "6 oz (170 g)";
 const SP = [["pinch", "salt"], ["pinch", "pepper"]];
 const SCOOPS = "2 scoops (36 g)";
 const THIN = "The powder thickens as it sits. Add a splash of cold water if it gets too thick.";
-const RICE_TIP = "Use rice that went into the fridge within an hour of cooking. Add a splash of cold water if the shake gets too thick.";
+const COLD = "Frozen fruit and plenty of ice keep it thick and hide the taste of the powder. Add a splash of cold water if it gets too thick.";
 const COOKED = "Cook until the thickest part reaches 165°F (74°C).";
 
 export const SECTIONS = [
@@ -89,17 +89,37 @@ const FIRST = [
     [[CH, "chicken", "sliced thin"], ["1 1/4 oz (35 g) dry", "riceNoodles"], ["1 cup packed", "basil", "leaves only"], ["1/2 cup", "spinach"], ["2 1/2 tbsp", "oliveOil"], ["1 clove", "garlic"], ["1 tbsp", "lemon"], ...SP],
     ["Blend the basil, spinach, garlic, lemon, 2 tbsp of the oil and a pinch of salt until smooth. Add a spoonful of water if it's too thick.", "Cook the noodles as the package says. Drain, saving a few spoonfuls of the cooking water.", `Season the chicken with salt and pepper. Cook in the rest of the oil over medium-high for 2-3 minutes a side. ${COOKED}`, "Toss the noodles with the pesto and a splash of the noodle water off the heat, so the basil stays green.", "Top with the chicken."],
     "Store-bought pesto has cheese and pine nuts, which aren't on the list. This one is just basil, spinach, garlic, lemon and olive oil."),
+  r("shawarma-chicken-bowl", "meals", "Chicken Shawarma Rice Bowl", 30, "Warm-spiced chicken over rice with a cool cucumber and tomato salad.", { chicken: 170, cucumber: 0.5, tomato: 1 },
+    [[CH, "chicken", "thin strips"], ["1/2 cup dry", "rice"], ["1 tsp", "cumin"], ["1 tsp", "paprika"], ["1/2 tsp", "turmeric"], ["2 cloves", "garlic", "grated"], ["2 tbsp", "lemon"], ["1 1/2 tbsp", "oliveOil"], ["1/2", "cucumber", "diced"], ["1 medium", "tomato", "diced"], ["2 tbsp", "parsley", "chopped"], ...SP],
+    ["Cook the rice.", "Toss the chicken with the spices, garlic, half the lemon, 1 tbsp of the oil, salt and pepper. Rest 10 minutes.", `Cook over medium-high for 6-8 minutes, until browned at the edges. ${COOKED}`, "Mix the cucumber, tomato, parsley and the rest of the lemon and oil.", "Serve the chicken over the rice with the salad."]),
+  r("rosemary-chicken-potatoes", "meals", "Rosemary Chicken with Crispy Potatoes", 35, "Golden pan-crisped potatoes next to garlicky rosemary chicken.", { chicken: 170, potato: 1 },
+    [[CH, "chicken"], ["1 medium", "potato", "peeled, in chunks"], ["2 tsp", "rosemary", "chopped"], ["2 cloves", "garlic", "smashed"], ["1 1/2 tbsp", "oliveOil"], ["1 tsp", "lemon"], ...SP],
+    ["Boil the potato in salted water for 10-12 minutes, until just tender. Drain, cool, then refrigerate until cold all the way through. A potato cooked the day before works best.", "Season the chicken with salt, pepper and half the rosemary.", `Cook in 1/2 tbsp of the oil over medium heat, 5-6 minutes a side. ${COOKED} Rest it on a plate.`, "Add the rest of the oil, the cold potato, garlic and rosemary to the pan. Cook 8-10 minutes, turning, until golden.", "Slice the chicken, squeeze over the lemon and serve with the potatoes."],
+    "The time doesn't include chilling the potato."),
+  r("chicken-meatballs", "meals", "Chicken Meatballs in Tomato Sauce", 40, "Tender homemade meatballs simmered in fresh tomato sauce over rice.", { chicken: 170 },
+    [[CH, "chicken", "cubed"], ["4 medium", "tomato", "chopped, for the sauce"], ["1/2 cup dry", "rice"], ["2 cloves", "garlic", "minced"], ["1/4", "onion", "finely diced"], ["1 tbsp", "parsley", "chopped"], ["6 leaves", "basil", "torn"], ["1 1/2 tbsp", "oliveOil"], ...SP],
+    ["Pulse the chicken in a food processor until coarsely ground. Mix with half the garlic, the parsley, salt and pepper. Roll into 8 balls with wet hands.", "Brown the meatballs in 1 tbsp of the oil for 5 minutes, turning. Set aside.", "Soften the onion and the rest of the garlic in the rest of the oil for 3 minutes. Add the tomatoes and a pinch of salt and simmer 12 minutes, until thick.", "Start the rice.", "Return the meatballs to the sauce. Cover and simmer 10 minutes, until they reach 165°F (74°C). Add the basil and serve over the rice."],
+    "Grind it at home: packaged ground chicken often has dark meat and additives. Tomatoes cooked into homemade sauce are allowed on top of the daily two."),
+  r("honey-garlic-chicken", "meals", "Honey Garlic Chicken with Carrots", 25, "Sticky, sweet and garlicky, with tender carrots over rice.", { chicken: 170, carrot: 1, honey: 1 },
+    [[CH, "chicken", "bite-size pieces"], ["1/2 cup dry", "rice"], ["1", "carrot", "thin coins"], ["1 tbsp", "honey"], ["3 cloves", "garlic", "minced"], ["1 tsp", "ginger", "grated"], ["1 tbsp", "lemon"], ["2 tbsp", "water"], ["1 tbsp", "oliveOil"], ["2", "scallion", "sliced"], ...SP],
+    ["Cook the rice.", "Cook the carrot in the oil over medium heat for 5 minutes. Push it aside.", `Add the chicken with salt and pepper. Cook 6-7 minutes, stirring, until browned. ${COOKED}`, "Stir the honey, garlic, ginger, lemon and water together. Pour it in and cook 1-2 minutes, until sticky.", "Serve over the rice with the scallions."]),
+  r("chicken-burrito-bowl", "meals", "Chicken Burrito Bowl", 30, "Cumin chicken, cilantro rice, fresh salsa and avocado.", { chicken: 170, avocado: 0.5, tomato: 1, lettuce: 2 },
+    [[CH, "chicken"], ["1/2 cup dry", "rice"], ["1 tsp", "cumin"], ["1/2 tsp", "paprika"], ["1/2", "avocado", "sliced"], ["1 medium", "tomato", "diced"], ["2", "lettuce", "shredded"], ["2 tbsp", "onion", "finely diced"], ["2 tbsp", "coriander", "chopped"], ["2 tbsp", "lemon"], ["1 tbsp", "oliveOil"], ...SP],
+    ["Cook the rice. Stir in half the cilantro and 1 tbsp of the lemon.", `Rub the chicken with the cumin, paprika, salt and pepper. Cook in the oil over medium-high, 5-6 minutes a side. ${COOKED} Rest, then slice.`, "Mix the tomato, onion, the rest of the cilantro and lemon, and a pinch of salt for the salsa.", "Build the bowl: rice, lettuce, chicken, salsa and avocado."]),
+  r("fish-lettuce-tacos", "meals", "Fish Tacos in Lettuce Cups", 20, "Spiced white fish in crisp lettuce with avocado and salsa. A once-a-week swap for chicken.", { fish: 1, lettuce: 3, avocado: 0.5, tomato: 1 },
+    [["up to 5 oz (140 g)", "fish"], ["3", "lettuce", "large cups"], ["1/2", "avocado", "mashed"], ["1 medium", "tomato", "diced"], ["1 tsp", "cumin"], ["1 tsp", "paprika"], ["2 tbsp", "coriander", "chopped"], ["2 tbsp", "lemon"], ["1 tbsp", "oliveOil"], ["1/2 cup dry", "rice"], ...SP],
+    ["Cook the rice.", "Rub the fish with the cumin, paprika, salt and pepper.", "Cook in the oil over medium heat, 3-4 minutes a side, until it flakes and reaches 145°F (63°C). Break into chunks.", "Mash the avocado with half the lemon and a pinch of salt. Mix the tomato, cilantro and the rest of the lemon.", "Fill the lettuce cups with fish, avocado and salsa. Serve the rice on the side."]),
   // -------------------------------------------------------------- smoothies
   r("avocado-banana-power", "smoothies", "Avocado Banana Power Shake", 5, "Thick, creamy and lightly sweet.", { avocado: 0.5, banana: 1, honey: 1 },
     [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 tbsp", "honey"], ["2 tsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the avocado, banana, honey, oil and ice with half the water until creamy.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], THIN),
-  r("apple-pie-power", "smoothies", "Apple Pie Power Shake", 10, "Soft apple and cinnamon, thickened with white rice.", { apple: 1, honey: 1 },
-    [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["1", "apple", "diced"], ["1/2 cup cooked", "rice", "cold"], ["1 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1/2 tsp", "cinnamon"], ["2 tbsp", "water", "to cook the apple"], ["4 cubes", "ice"]], ["Simmer the apple with the 2 tbsp of water, covered, for 5 minutes until soft. Let it cool.", "Blend the apple, rice, honey, oil, cinnamon and ice with half the water for a full minute, until smooth.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], RICE_TIP),
-  r("strawberry-rice-power", "smoothies", "Strawberries and Cream Power Shake", 5, "Tastes like strawberry rice pudding, and leaves the bananas for later.", { strawberry: 5, honey: 1.5 },
-    [["1 cup", "water", "cold"], [SCOOPS, "orgain"], ["5", "strawberry", "hulled"], ["1/2 cup cooked", "rice", "cold"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["4 cubes", "ice"]], ["Blend the strawberries, rice, honey, oil and ice with half the water for a full minute, until smooth.", "Add the powder and blend until no lumps are left.", "Add the rest of the water and blend for a few seconds."], RICE_TIP),
-  r("strawberry-banana-power", "smoothies", "Strawberry Banana Power Shake", 5, "The classic, made big enough to count.", { strawberry: 5, banana: 1, honey: 1 },
-    [[SCOOPS, "orgain"], ["5", "strawberry", "hulled"], ["1 ripe", "banana"], ["1/2 cup cooked", "rice", "cold"], ["1 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder for a full minute, until smooth.", "Add the powder and blend until no lumps are left."], RICE_TIP),
-  r("cinnamon-roll-power", "smoothies", "Cinnamon Roll Power Shake", 5, "Banana, cinnamon and rice.", { banana: 1, honey: 1.5 },
-    [[SCOOPS, "orgain"], ["1 ripe", "banana"], ["3/4 cup cooked", "rice", "cold"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 tsp", "cinnamon"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend everything except the powder for a full minute, until smooth.", "Add the powder and blend until no lumps are left."], RICE_TIP),
+  r("apple-pie-power", "smoothies", "Apple Pie Power Shake", 10, "Soft apple and cinnamon, made creamy with avocado.", { apple: 1, avocado: 0.5, honey: 1.5 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["1", "apple", "peeled and diced"], ["1/2", "avocado"], ["1 1/2 tbsp", "honey"], ["2 tsp", "oliveOil", "light"], ["2 tsp", "lemon"], ["1/2 tsp", "cinnamon"], ["2 tbsp", "water", "to cook the apple"], ["4 cubes", "ice"]], ["Simmer the apple with the 2 tbsp of water, covered, for 5 minutes until soft. Let it cool.", "Blend the apple, avocado, honey, oil, lemon, cinnamon and ice with the cold water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
+  r("strawberry-rice-power", "smoothies", "Strawberry Avocado Power Shake", 5, "Thick and creamy strawberry, with no rice and no banana.", { strawberry: 5, avocado: 0.5, honey: 1.5 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["5", "strawberry", "hulled and frozen"], ["1/2", "avocado"], ["1 1/2 tbsp", "honey"], ["2 tsp", "oliveOil", "light"], ["2 tsp", "lemon"], ["4 cubes", "ice"]], ["Blend the strawberries, avocado, honey, oil, lemon and ice with the water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
+  r("strawberry-banana-power", "smoothies", "Strawberry Banana Power Shake", 5, "The classic, made creamy with avocado.", { strawberry: 5, banana: 1, avocado: 0.5, honey: 1 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["5", "strawberry", "hulled and frozen"], ["1 ripe", "banana", "frozen"], ["1/2", "avocado"], ["1 tbsp", "honey"], ["2 tsp", "oliveOil", "light"], ["2 tsp", "lemon"], ["4 cubes", "ice"]], ["Blend the strawberries, banana, avocado, honey, oil, lemon and ice with the water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
+  r("cinnamon-roll-power", "smoothies", "Cinnamon Roll Power Shake", 5, "Honey and cinnamon, made creamy with avocado.", { avocado: 0.5, honey: 2 },
+    [["3/4 cup", "water", "cold"], [SCOOPS, "orgain"], ["1/2", "avocado"], ["2 tbsp", "honey"], ["2 tsp", "oliveOil", "light"], ["2 tsp", "lemon"], ["1 tsp", "cinnamon"], ["4 cubes", "ice"]], ["Blend the avocado, honey, oil, lemon, cinnamon and ice with the water until smooth and creamy.", "Add the powder and blend for about 5 seconds, just until no lumps are left."], COLD),
   r("green-power", "smoothies", "Green Power Shake", 5, "Avocado and banana hide the spinach.", { spinach: 1, avocado: 0.5, banana: 1, honey: 1.5 },
     [[SCOOPS, "orgain"], ["1 cup", "spinach"], ["1/2", "avocado"], ["1 ripe", "banana"], ["1 1/2 tbsp", "honey"], ["1 tbsp", "oliveOil", "mild"], ["1 cup", "water", "cold"], ["4 cubes", "ice"]], ["Blend the spinach and water until no flecks are left.", "Add the avocado, banana, honey, oil and ice. Blend until creamy.", "Add the powder and blend until no lumps are left."], THIN),
   r("melon-avocado-power", "smoothies", "Melon Avocado Power Shake", 5, "Fresh and creamy, with no banana.", { melon: 1, avocado: 0.5, honey: 1.5 },
@@ -172,6 +192,8 @@ const SINGLE = [
 ];
 
 // `stage` is the first stage a recipe fits; everything above is stage 1.
-export const RECIPES = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...SINGLE.map((x) => ({ ...x, stage: 1 })), ...LATER];
+const ALL = [...FIRST.map((x) => ({ ...x, stage: 1 })), ...SINGLE.map((x) => ({ ...x, stage: 1 })), ...LATER];
+// A retired recipe is off the menu, but days it was already planned on still find it.
+export const RECIPES = ALL.filter((x) => !x.retired);
 
-export const recipeById = Object.fromEntries(RECIPES.map((x) => [x.id, x]));
+export const recipeById = Object.fromEntries(ALL.map((x) => [x.id, x]));
