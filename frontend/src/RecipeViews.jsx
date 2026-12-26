@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CalendarPlus, Clock, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { CalendarPlus, Clock, ExternalLink, Link2, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { importRecipe } from "./importRecipe.js";
 import { DAILY, FOODS, LIMITS } from "./data/foods.js";
 import { EAT_OUT } from "./data/eatout.js";
 import { nutritionOf } from "./data/nutrition.js";
@@ -52,7 +53,7 @@ export function RecipeBody({ recipe }) {
   return (
     <>
       {recipe.blurb && <p className="lead">{recipe.blurb}</p>}
-      <p className="meta">{recipe.time ? <><Clock size={14} /> {recipe.time} min</> : null}<span>1 serving</span>{recipe.custom && <span>Your recipe</span>}</p>
+      <p className="meta">{recipe.time ? <><Clock size={14} /> {recipe.time} min</> : null}{!recipe.source && <span>1 serving</span>}{recipe.custom && <span>Your recipe</span>}</p>
       <Nutrition recipe={recipe} />
       {recipe.custom && <OffPlanNote lines={recipe.ingredients} />}
       <div className="recipe-cols">
@@ -68,6 +69,7 @@ export function RecipeBody({ recipe }) {
           {recipe.tip && <p className="tip">{recipe.tip}</p>}
         </section>}
       </div>
+      {recipe.source && <p className="hint"><a href={recipe.source} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Original recipe</a></p>}
       {counts.length > 0 && <p className="counts-line"><b>Counts toward the day:</b> {counts.map((c) => c.text).join(", ")}</p>}
       {!recipe.custom && <p className="hint">Calories and protein are estimates from the ingredient amounts, counting all the oil.</p>}
     </>
@@ -186,6 +188,23 @@ export function RecipeForm({ recipe, section, meal, prefill, onClose, onSaved })
       : { title: "", section, meal: meal || "Dinner", time: "", kcal: "", protein: "", blurb: "", ingredients: "", steps: "", counts: {}, ...prefill, ...(prefill?.ingredients && { ingredients: prefill.ingredients.join("\n") }) },
   );
   const [problem, setProblem] = useState("");
+  const [link, setLink] = useState("");
+  const [fetching, setFetching] = useState("");
+  // Fills the form from a recipe page. Anything already typed is replaced.
+  const fromLink = async () => {
+    const url = (link.match(/https?:\/\/\S+/) || [])[0];
+    if (!url) { setFetching("Paste the whole link, starting with https://"); return; }
+    setFetching("Reading the recipe…");
+    try {
+      const r = await importRecipe(url);
+      setF((old) => ({ ...old, ...r, ingredients: r.ingredients.join("\n"), steps: r.steps.join("\n"), counts: {} }));
+      setFetching(`Filled in from ${new URL(url).hostname.replace(/^www\./, "")}. Check it over, then save.`);
+    } catch (err) {
+      setFetching(err.message === "unreadable"
+        ? "That page doesn't have a recipe the site can read. Copy the ingredients and steps into the boxes below instead."
+        : "Couldn't open that page right now. Try again in a minute, or copy the recipe into the boxes below.");
+    }
+  };
   const put = (k) => (e) => { setProblem(""); setF({ ...f, [k]: e.target.value }); };
   const submit = (e) => {
     e.preventDefault();
@@ -195,6 +214,7 @@ export function RecipeForm({ recipe, section, meal, prefill, onClose, onSaved })
       blurb: f.blurb.trim(), ingredients: lines(f.ingredients), steps: lines(f.steps), counts,
     };
     if (f.section === "meals") out.meal = f.meal;
+    if (f.source) out.source = f.source;
     // Left out when blank, so an unknown amount never counts as zero.
     for (const k of ["kcal", "protein"]) if (f[k] !== "") out[k] = Number(f[k]);
     // Only a name is needed: a store-bought product has no steps. Said in words, since a phone may not show the browser's own warning.
@@ -204,6 +224,17 @@ export function RecipeForm({ recipe, section, meal, prefill, onClose, onSaved })
   };
   return (
     <Modal title={recipe ? "Edit your recipe" : "Add your own recipe"} onClose={onClose} wide>
+      {!recipe && (
+        <div className="from-link">
+          <label>Paste a recipe link to fill this in
+            <span className="row-inline">
+              <input type="url" inputMode="url" autoComplete="off" placeholder="https://…" value={link} onChange={(e) => { setLink(e.target.value); setFetching(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); fromLink(); } }} />
+              <button type="button" className="btn" onClick={fromLink} disabled={fetching === "Reading the recipe…"}><Link2 size={15} /> Fill in</button>
+            </span>
+          </label>
+          {fetching && <p className="hint" aria-live="polite">{fetching}</p>}
+        </div>
+      )}
       <form onSubmit={submit} className="form" noValidate>
         <label>Name<input maxLength={80} value={f.title} onChange={put("title")} aria-invalid={!!problem} /></label>
         {problem && <p className="warn" role="alert"><TriangleAlert size={16} /><span>{problem}</span></p>}

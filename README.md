@@ -28,6 +28,10 @@ From `frontend`, run `npm run deploy`. It needs the GitHub command-line tool, si
 
 "Scan a product" on the Menu reads a barcode with the phone's camera (or the typed number) and looks it up in Open Food Facts, a free product database. It fills in the name, calories, protein and ingredients, and the form warns about ingredients that aren't on the list. The code is in `frontend/src/Scanner.jsx` and `frontend/src/product.js`.
 
+## Recipes from a link
+
+"Add your own" has a box for a recipe link. Most recipe sites describe the recipe in a standard hidden block (schema.org Recipe), which `frontend/src/importRecipe.js` reads for the name, description, ingredients, steps, time and nutrition. A browser can't read another site directly, so the page is fetched through a free public relay (allorigins.win, then codetabs.com); only the link is sent. If both are down, or a site has no recipe block, the form says so and the recipe can be typed in.
+
 ## The shared calendar
 
 Calendar entries, your own recipes and restaurant call notes sync through Firestore. The "Family link" button at the top copies a link with a long random code. Anyone with that link can see and change the calendar, so only send it to family and never post it.
